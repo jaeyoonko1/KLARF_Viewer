@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KLARF 뷰어</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">KLARF 뷰어</div>
+      <nav>
+        <a class="nav-item is-active" href="#home">홈</a>
+      </nav>
+      <div class="sidebar-foot"><kbd>Ctrl</kbd> <kbd>K</kbd> 명령</div>
+    </aside>
+    <main class="main">
+      <header class="toolbar">
+        <h1>홈</h1>
+        <div class="segmented" role="group" aria-label="보기">
+          <button class="is-selected" data-view="a">보기 A</button>
+          <button data-view="b">보기 B</button>
+        </div>
+      </header>
+      <section class="content">
+        <div class="panel">
+          <h2>설정 저장 확인</h2>
+          <p class="muted">회사 PC 첫 실행 확인용입니다. 저장 → 앱 종료 → 다시 실행 후 값이 남아 있는지 보세요.</p>
+          <form id="settings-form" class="row">
+            <input id="display-name" class="input" placeholder="표시 이름" autocomplete="off">
+            <button class="button primary" type="submit">저장</button>
+          </form>
+          <p id="status" class="status" aria-live="polite"></p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="palette" class="palette" hidden>
+    <div class="palette-box" role="dialog" aria-label="명령">
+      <input id="palette-input" class="palette-input" placeholder="명령 검색…" autocomplete="off">
+      <ul id="palette-list" class="palette-list"></ul>
+    </div>
+  </div>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'">
+<title>KLARF 뷰어 — 시안</title>
+<style>
+:root{
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --font-mono:ui-monospace,"SF Mono","Cascadia Mono",Consolas,monospace;
+  --text-xs:11px;--text-sm:12px;--text-md:13px;--text-lg:15px;--text-xl:20px;--text-2xl:26px;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;
+  --r-sm:6px;--r-md:8px;--r-lg:12px;
+  --ease:cubic-bezier(.2,.8,.2,1);--t-fast:120ms;--t-med:200ms;
+  --bg-app:#e9e9ed;--bg:#ffffff;--bg-sidebar:#f3f3f6;--bg-elev:#ffffff;--bg-sunken:#f5f5f8;
+  --bg-hover:rgba(0,0,0,.045);--bg-active:rgba(0,0,0,.075);--bg-selected:rgba(0,122,255,.11);
+  --fg:#1d1d1f;--fg-muted:#6b6b72;--fg-subtle:#8e8e95;
+  --border:rgba(0,0,0,.08);--border-strong:rgba(0,0,0,.15);
+  --accent:#0a6cf5;--accent-fg:#ffffff;--accent-soft:rgba(10,108,245,.11);
+  --danger:#d93644;--warning:#b86a00;--success:#1f8f4e;--flick:#e07800;
+  --shadow-pop:0 0 0 .5px rgba(0,0,0,.14),0 14px 44px rgba(0,0,0,.18),0 2px 6px rgba(0,0,0,.06);
+  --shadow-seg:0 1px 2px rgba(0,0,0,.14),0 0 0 .5px rgba(0,0,0,.06);
+  --wafer-fill:#f2f4f8;--wafer-edge:rgba(0,0,0,.28);--die-line:rgba(0,0,0,.075);--overlay:rgba(20,20,28,.18);
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg-app:#02040a;--bg:#0a101c;--bg-sidebar:#070c17;--bg-elev:#111a2a;--bg-sunken:#0e1625;
+  --bg-hover:rgba(145,174,255,.07);--bg-active:rgba(145,174,255,.12);--bg-selected:rgba(114,158,255,.17);
+  --fg:#edf4ff;--fg-muted:#9aa9c3;--fg-subtle:#75849e;
+  --border:rgba(145,174,255,.12);--border-strong:rgba(132,166,255,.24);
+  --accent:#729eff;--accent-fg:#06101f;--accent-soft:rgba(114,158,255,.16);
+  --danger:#ff8ba1;--warning:#ffd27b;--success:#64e4ae;--flick:#ffab4a;
+  --shadow-pop:0 0 0 1px rgba(145,174,255,.16),0 18px 50px rgba(0,0,0,.62);
+  --shadow-seg:0 0 0 1px rgba(145,174,255,.18);
+  --wafer-fill:#0f1828;--wafer-edge:rgba(170,195,255,.34);--die-line:rgba(145,174,255,.085);--overlay:rgba(0,0,0,.5);
+  color-scheme:dark;
+}
+@media (prefers-reduced-motion:reduce){:root{--t-fast:0ms;--t-med:0ms}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:var(--text-md)/1.45 var(--font);color:var(--fg);background:var(--bg-app);-webkit-font-smoothing:antialiased;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px;border-radius:var(--r-sm)}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--fg-muted)}
+.subtle{color:var(--fg-subtle)}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:rgba(128,128,140,.3);border:3px solid transparent;background-clip:content-box;border-radius:10px}
+::-webkit-scrollbar-thumb:hover{background-color:rgba(128,128,140,.5)}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+kbd{font:500 10.5px/1 var(--font);display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:4px;border:1px solid var(--border-strong);border-bottom-width:1.5px;background:var(--bg-sunken);color:var(--fg-muted);white-space:nowrap}
+
+/* 공통 컨트롤 */
+.btn{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border-radius:var(--r-sm);border:1px solid var(--border-strong);background:var(--bg);font-size:var(--text-sm);font-weight:500;white-space:nowrap;transition:background var(--t-fast) var(--ease),border-color var(--t-fast)}
+.btn:hover{background:var(--bg-hover)}
+.btn:active{background:var(--bg-active)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:transparent}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.primary kbd{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.3);color:inherit}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.ghost:hover{background:var(--bg-hover)}
+.btn[disabled],.btn[aria-disabled="true"]{opacity:.45;cursor:default}
+.btn[disabled]{pointer-events:none}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:var(--r-sm);color:var(--fg-muted);transition:background var(--t-fast),color var(--t-fast)}
+.icon-btn:hover{background:var(--bg-hover);color:var(--fg)}
+.icon-btn[aria-pressed="true"]{background:var(--bg-active);color:var(--fg)}
+.icon-btn.sm{width:22px;height:22px}
+.seg{display:inline-flex;gap:2px;padding:2px;border-radius:var(--r-md);background:var(--bg-sunken);border:1px solid var(--border);flex:none}
+.seg button{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:6px;font-size:var(--text-sm);color:var(--fg-muted);white-space:nowrap;transition:background var(--t-fast),color var(--t-fast)}
+.seg button:hover{color:var(--fg)}
+.seg button[aria-pressed="true"]{background:var(--bg);color:var(--fg);box-shadow:var(--shadow-seg);font-weight:500}
+:root[data-theme="dark"] .seg button[aria-pressed="true"]{background:var(--bg-active)}
+.seg button kbd{height:16px;min-width:16px;font-size:10px;padding:0 4px}
+.seg.sm button{height:22px;padding:0 8px;font-size:var(--text-xs)}
+.chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 10px;border-radius:12px;border:1px solid var(--border-strong);font-size:var(--text-sm);color:var(--fg-muted);white-space:nowrap;transition:all var(--t-fast) var(--ease);flex:none}
+.chip:hover{color:var(--fg);background:var(--bg-hover)}
+.chip[aria-pressed="true"]{background:var(--accent-soft);border-color:transparent;color:var(--accent);font-weight:500}
+.chip .n{opacity:.75;font-variant-numeric:tabular-nums}
+.chip.flick[aria-pressed="true"]{background:color-mix(in srgb,var(--flick) 16%,transparent);color:var(--flick)}
+.badge{display:inline-flex;align-items:center;gap:4px;height:18px;padding:0 6px;border-radius:5px;font-size:var(--text-xs);font-weight:500;white-space:nowrap;flex:none}
+.badge.warn{background:color-mix(in srgb,var(--warning) 16%,transparent);color:var(--warning)}
+.badge.info{background:var(--accent-soft);color:var(--accent)}
+.badge.mute{background:var(--bg-active);color:var(--fg-muted)}
+.badge.flick{background:color-mix(in srgb,var(--flick) 16%,transparent);color:var(--flick)}
+.ext{font:500 10px/16px var(--font-mono);padding:0 5px;border-radius:4px;background:var(--bg-active);color:var(--fg-muted)}
+.dot{width:8px;height:8px;border-radius:50%;flex:none;display:inline-block}
+.sep{width:1px;height:18px;background:var(--border);flex:none}
+.sp{flex:1}
+.input{height:28px;padding:0 10px;border-radius:var(--r-sm);border:1px solid var(--border-strong);background:var(--bg);font-size:var(--text-sm);outline:none;min-width:0}
+.input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+
+/* 시안 띠 */
+#proto-bar{height:30px;display:flex;align-items:center;gap:var(--s3);padding:0 var(--s3);font-size:var(--text-xs);color:var(--fg-muted);background:var(--bg-sidebar);border-bottom:1px solid var(--border);position:relative;z-index:5;white-space:nowrap;overflow:hidden}
+#proto-bar b{color:var(--fg);font-weight:600}
+#proto-bar .seg button{height:20px;font-size:var(--text-xs);padding:0 8px}
+.scene{display:flex;align-items:center;gap:6px}
+.scene .st{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:10px;border:1px solid var(--border);color:var(--fg-subtle)}
+.scene .st i{font-style:normal;width:14px;height:14px;border-radius:50%;display:grid;place-items:center;font-size:9px;background:var(--bg-active);color:var(--fg-muted)}
+.scene .st.on{color:var(--fg);border-color:var(--accent)}
+.scene .st.done{color:var(--success);border-color:transparent;background:color-mix(in srgb,var(--success) 12%,transparent)}
+.scene .st.done i{background:var(--success);color:#fff}
+#perf{font-family:var(--font-mono);font-size:10.5px}
+
+/* 창 */
+#win{height:calc(100vh - 30px);display:flex;flex-direction:column;background:var(--bg)}
+#titlebar{height:42px;flex:none;display:flex;align-items:stretch;gap:var(--s2);padding:0 var(--s2) 0 var(--s3);background:var(--bg-sidebar);border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:8px;font-weight:600;padding-right:var(--s2);flex:none}
+.logo{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font:700 10px/1 var(--font);color:#fff;background:linear-gradient(140deg,#4f8dff,#7b5cff);flex:none}
+#tabs{display:flex;align-items:flex-end;gap:2px;min-width:0;flex:1;overflow-x:auto;scrollbar-width:none;padding-top:6px}
+#tabs::-webkit-scrollbar{display:none}
+.tab{position:relative;display:flex;align-items:center;gap:6px;height:32px;padding:0 6px 0 10px;border-radius:8px 8px 0 0;font-size:var(--text-sm);color:var(--fg-muted);max-width:240px;min-width:0;flex:none;transition:background var(--t-fast),color var(--t-fast);user-select:none}
+.tab:hover{background:var(--bg-hover);color:var(--fg)}
+.tab[aria-selected="true"]{background:var(--bg);color:var(--fg);box-shadow:0 0 0 1px var(--border);clip-path:inset(-1px -1px 0 -1px)}
+.tab .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tab .nm-in{width:150px;height:22px;font-size:var(--text-sm);padding:0 6px;border-radius:4px;border:1px solid var(--accent);background:var(--bg);outline:none}
+.tab .x{width:18px;height:18px;border-radius:4px;display:grid;place-items:center;color:var(--fg-subtle);opacity:0;transition:opacity var(--t-fast)}
+.tab:hover .x,.tab[aria-selected="true"] .x{opacity:1}
+.tab .x:hover{background:var(--bg-active);color:var(--fg)}
+.tab .pane-tag{font:600 9px/14px var(--font);width:14px;height:14px;border-radius:3px;text-align:center;background:var(--accent-soft);color:var(--accent);flex:none}
+.tab .ring{width:12px;height:12px;flex:none;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p,0)*1turn),var(--bg-active) 0)}
+.tab .kind{width:14px;height:14px;flex:none;color:var(--fg-subtle)}
+.tab[aria-selected="true"] .kind{color:var(--accent)}
+.tb-right{display:flex;align-items:center;gap:6px;flex:none}
+.savestate{font-size:var(--text-xs);color:var(--fg-subtle);display:flex;align-items:center;gap:4px}
+.search-btn{display:flex;align-items:center;gap:var(--s2);height:28px;padding:0 6px 0 10px;border-radius:var(--r-md);background:var(--bg);border:1px solid var(--border);color:var(--fg-subtle);font-size:var(--text-sm);width:200px}
+.search-btn:hover{border-color:var(--border-strong)}
+.search-btn .sp{flex:1}
+
+#panes{flex:1;min-height:0;display:flex;background:var(--bg)}
+#panes.v{flex-direction:column}
+.pane{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;position:relative;overflow:hidden;container-type:inline-size;container-name:pane}
+.pane+.pane{border-left:1px solid var(--border-strong)}
+#panes.v .pane+.pane{border-left:0;border-top:1px solid var(--border-strong)}
+#panes.split .pane.focus::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:var(--accent);z-index:3}
+.pane-empty{flex:1;display:grid;place-items:center;color:var(--fg-subtle);font-size:var(--text-sm);text-align:center}
+.view{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;overflow:hidden}
+
+/* 도구 막대 */
+.toolbar{height:44px;flex:none;display:flex;align-items:center;gap:var(--s2);padding:0 var(--s3);border-bottom:1px solid var(--border);min-width:0;overflow:hidden}
+.toolbar h2{font-size:var(--text-lg);font-weight:600;margin:0 var(--s1) 0 0;white-space:nowrap}
+.statusline{font-size:var(--text-xs);color:var(--fg-muted);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.prog{width:64px;height:4px;border-radius:2px;background:var(--bg-active);overflow:hidden}
+.prog>i{display:block;height:100%;background:var(--accent);width:0;transition:width 80ms linear}
+
+/* 시작 화면 */
+.start{flex:1;min-height:0;display:flex}
+.side{width:228px;flex:none;border-right:1px solid var(--border);background:var(--bg-sidebar);display:flex;flex-direction:column;min-height:0;overflow:auto;padding:var(--s3) 0}
+.side h3{margin:var(--s3) var(--s4) var(--s1);font-size:var(--text-xs);font-weight:600;color:var(--fg-subtle);display:flex;align-items:center;gap:6px}
+.side h3:first-child{margin-top:0}
+.folder{margin:0 var(--s3);padding:8px 10px;border-radius:var(--r-md);background:var(--bg);border:1px solid var(--border);display:flex;align-items:center;gap:8px;font-size:var(--text-sm);width:calc(100% - 24px);text-align:left}
+.folder:hover{border-color:var(--border-strong)}
+.folder .p{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left}
+.sitem{display:flex;flex-direction:column;gap:1px;margin:1px var(--s2);padding:6px 8px;border-radius:var(--r-sm);font-size:var(--text-sm);text-align:left;width:calc(100% - 16px);position:relative}
+.sitem:hover{background:var(--bg-hover)}
+.sitem .t{display:flex;align-items:center;gap:6px;font-weight:500;min-width:0}
+.sitem .t span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sitem .d{font-size:var(--text-xs);color:var(--fg-muted);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sitem .act{position:absolute;right:4px;top:5px;opacity:0}
+.sitem:hover .act{opacity:1}
+.sitem.new{animation:flash 1.2s var(--ease)}
+@keyframes flash{0%{background:var(--accent-soft)}100%{background:transparent}}
+.side .empty{margin:2px var(--s4);font-size:var(--text-xs);color:var(--fg-subtle)}
+.start-main{flex:1;min-width:0;display:flex;flex-direction:column;position:relative}
+
+/* 표 (가상 스크롤) */
+.vt{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;font-size:var(--text-sm)}
+.vt-head{display:flex;flex:none;height:30px;align-items:center;border-bottom:1px solid var(--border);color:var(--fg-muted);font-size:var(--text-xs);font-weight:500;background:var(--bg);padding-right:10px}
+.vt-body{flex:1;min-height:0;overflow:auto;position:relative;outline:none}
+.vt-spacer{position:absolute;left:0;top:0;width:1px}
+.vt-rows{position:absolute;left:0;right:0;top:0}
+.vr{position:absolute;left:0;right:0;display:flex;align-items:center;border-bottom:1px solid var(--border);cursor:default;user-select:none}
+.vr:hover{background:var(--bg-hover)}
+.vr.sel{background:var(--bg-selected)}
+.vr.focus{box-shadow:inset 2px 0 0 var(--accent)}
+.vr.hov{background:var(--bg-hover)}
+.vr.dim{opacity:.38}
+.vr.ghead{background:var(--bg-sunken);font-weight:600;font-size:var(--text-xs);color:var(--fg-muted)}
+.vc{padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none;display:flex;align-items:center;gap:6px;height:100%}
+.vc.r{justify-content:flex-end;font-variant-numeric:tabular-nums}
+.vc.c{justify-content:center}
+.vc.grow{flex:1;min-width:0}
+.vh{padding:0 8px;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vh.r{text-align:right}.vh.c{text-align:center}.vh.runh{padding:0;text-align:center;cursor:pointer}.vh.runh:hover{color:var(--fg)}.vh.grow{flex:1;min-width:0}
+.ck{width:16px;height:16px;border-radius:5px;border:1.5px solid var(--border-strong);display:grid;place-items:center;font:600 9.5px/1 var(--font);color:var(--accent-fg);flex:none}
+.vr.sel .ck{background:var(--accent);border-color:var(--accent)}
+.mono{font-family:var(--font-mono);font-size:11.5px}
+.rec{font-size:var(--text-xs);color:var(--fg-subtle)}
+
+/* 맵 대시보드 */
+.grid-wrap{flex:1;min-height:0;overflow:auto;position:relative;user-select:none}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:var(--s2);padding:var(--s3)}
+.mcard{border:1px solid var(--border);border-radius:var(--r-md);padding:6px 6px 8px;background:var(--bg);display:flex;flex-direction:column;gap:4px;position:relative;transition:border-color var(--t-fast)}
+.mcard:hover{border-color:var(--border-strong)}
+.mcard.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent);background:var(--bg-selected)}
+.mcard canvas{width:100%;aspect-ratio:1;display:block}
+.mcard .l1{font-size:var(--text-xs);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mcard .l2{font-size:10.5px;color:var(--fg-muted);font-variant-numeric:tabular-nums;display:flex;gap:4px}
+.mcard .ord{position:absolute;top:6px;left:6px;width:18px;height:18px;border-radius:50%;background:var(--accent);color:var(--accent-fg);font:600 10px/18px var(--font);text-align:center}
+.mgroup{grid-column:1/-1;font-size:var(--text-xs);font-weight:600;color:var(--fg-muted);padding:6px 2px 0}
+.band{position:absolute;border:1px solid var(--accent);background:var(--accent-soft);pointer-events:none;z-index:4;display:none}
+
+/* 선택 행동 막대 */
+.actionbar{position:absolute;left:50%;bottom:16px;transform:translate(-50%,12px);display:flex;align-items:center;gap:6px;padding:6px 6px 6px 14px;border-radius:12px;background:var(--bg-elev);box-shadow:var(--shadow-pop);opacity:0;pointer-events:none;transition:all var(--t-med) var(--ease);z-index:6;white-space:nowrap}
+.actionbar.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.actionbar .cnt{font-weight:600;margin-right:6px;font-variant-numeric:tabular-nums}
+
+/* 빈 상태 */
+.empty-state{flex:1;display:grid;place-items:center;text-align:center;color:var(--fg-muted);padding:var(--s6)}
+.empty-state b{display:block;color:var(--fg);font-size:var(--text-lg);margin-bottom:4px}
+.empty-state .row{display:flex;gap:8px;justify-content:center;margin-top:12px}
+
+/* 리뷰·DSA 공통 */
+.work{flex:1;min-height:0;display:grid;gap:0}
+.panel{display:flex;flex-direction:column;min-width:0;min-height:0;border-right:1px solid var(--border);border-bottom:1px solid var(--border);position:relative}
+.ph{height:34px;flex:none;display:flex;align-items:center;gap:6px;padding:0 var(--s2) 0 var(--s3);font-size:var(--text-xs);font-weight:600;color:var(--fg-muted);min-width:0;overflow:hidden;white-space:nowrap}
+.ph .t{color:var(--fg)}
+.mapbox{flex:1;min-height:0;position:relative}
+.mapbox canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.maphint{position:absolute;left:8px;bottom:6px;font-size:10.5px;color:var(--fg-subtle);pointer-events:none}
+.mapzoom{position:absolute;right:6px;top:6px;display:flex;flex-direction:column;gap:2px}
+.mapzoom .icon-btn{background:var(--bg-elev);box-shadow:var(--shadow-seg);width:24px;height:24px}
+
+/* 가로 막대 */
+.bars{padding:2px var(--s2) var(--s2);display:flex;flex-direction:column;gap:1px;overflow:auto}
+.bar{display:grid;grid-template-columns:92px 1fr 44px;align-items:center;gap:8px;height:22px;padding:0 6px;border-radius:5px;font-size:var(--text-xs);text-align:left;width:100%}
+.bar:hover{background:var(--bg-hover)}
+.bar .nm{display:flex;align-items:center;gap:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.bar .tr{height:8px;border-radius:2px;background:var(--bg-active);overflow:hidden}
+.bar .tr i{display:block;height:100%;border-radius:2px}
+.bar .v{text-align:right;font-variant-numeric:tabular-nums;color:var(--fg-muted)}
+.bars.f .bar:not(.on){opacity:.4}
+.bar.on{background:var(--bg-selected)}
+
+/* DSA */
+.dsa-top{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px var(--s3);border-bottom:1px solid var(--border)}
+.dsa-top .lab{font-size:var(--text-xs);color:var(--fg-subtle);margin-right:2px;white-space:nowrap}
+.inchip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 8px 0 4px;border-radius:6px;border:1px solid var(--border);background:var(--bg);font-size:var(--text-xs);cursor:grab;white-space:nowrap;transition:border-color var(--t-fast),background var(--t-fast)}
+.inchip:hover{border-color:var(--border-strong)}
+.inchip .o{width:16px;height:16px;border-radius:4px;background:var(--bg-active);display:grid;place-items:center;font-weight:600;font-size:10px}
+.inchip.ref .o{background:var(--accent);color:var(--accent-fg)}
+.inchip.adj{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.inchip.dragging{opacity:.4}
+.inchip.over{border-color:var(--accent)}
+.inchip .off{color:var(--accent);font-variant-numeric:tabular-nums}
+.inchip.bad{border-color:color-mix(in srgb,var(--warning) 60%,transparent)}
+.crit{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:12px;background:var(--bg-sunken);border:1px solid var(--border);font-size:var(--text-xs);color:var(--fg-muted);white-space:nowrap}
+.crit b{color:var(--fg);font-weight:600;font-variant-numeric:tabular-nums}
+.crit:hover{border-color:var(--border-strong);color:var(--fg)}
+.banner{flex:none;display:flex;align-items:center;gap:8px;padding:6px var(--s3);font-size:var(--text-sm);background:color-mix(in srgb,var(--warning) 10%,var(--bg));border-bottom:1px solid var(--border)}
+.banner .sp{flex:1}
+.kpis{display:flex;gap:1px;background:var(--border);border-bottom:1px solid var(--border);flex:none;flex-wrap:wrap}
+.kpi{flex:1 1 120px;background:var(--bg);padding:8px var(--s3) 9px;min-width:0}
+.kpi .k{font-size:var(--text-xs);color:var(--fg-muted);white-space:nowrap}
+.kpi .v{font-size:var(--text-xl);font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em;line-height:1.25}
+.kpi .s{font-size:10.5px;color:var(--fg-subtle);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi .v small{font-size:var(--text-sm);font-weight:500;color:var(--fg-muted)}
+.dsa-grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(260px,34%) 1fr;grid-template-rows:minmax(0,1fr)}
+.dsa-left{display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--border)}
+.dsa-right{display:flex;flex-direction:column;min-height:0;min-width:0}
+.chartbox{height:150px;flex:none;position:relative;border-bottom:1px solid var(--border)}
+.chartbox canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:10px;align-items:center;font-size:var(--text-xs);color:var(--fg-muted)}
+.legend i{display:inline-block;width:10px;height:2px;border-radius:1px;margin-right:4px;vertical-align:middle}
+.hit{width:10px;height:10px;border-radius:50%;flex:none;border:1.5px solid var(--border-strong)}
+.hit.y{border-color:transparent}
+.vc.runc{width:30px;padding:0;justify-content:center;cursor:pointer}
+.vc.runc:hover .hit{transform:scale(1.25)}
+.colsel{background:var(--accent-soft)}
+.cntbar{width:34px;height:5px;border-radius:3px;background:var(--bg-active);overflow:hidden;flex:none}
+.cntbar i{display:block;height:100%;background:var(--fg-muted)}
+.cntbar.fl i{background:var(--flick)}
+
+/* 옆 패널 */
+.drawer{position:absolute;top:0;right:0;bottom:0;width:300px;background:var(--bg-elev);box-shadow:var(--shadow-pop);z-index:7;transform:translateX(105%);transition:transform var(--t-med) var(--ease);display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.drawer .dh{height:44px;display:flex;align-items:center;padding:0 var(--s2) 0 var(--s4);border-bottom:1px solid var(--border);font-weight:600}
+.drawer .db{flex:1;overflow:auto;padding:var(--s3) var(--s4);display:flex;flex-direction:column;gap:var(--s4)}
+.fld{display:flex;flex-direction:column;gap:6px}
+.fld>label,.fld>.lb{font-size:var(--text-xs);font-weight:600;color:var(--fg-muted)}
+.fld .help{font-size:var(--text-xs);color:var(--fg-subtle);line-height:1.4}
+.range{display:flex;align-items:center;gap:8px}
+.range input[type=range]{flex:1;-webkit-appearance:none;appearance:none;height:4px;border-radius:2px;background:var(--bg-active);outline:none}
+.range input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:var(--bg);box-shadow:var(--shadow-seg),0 0 0 .5px var(--border-strong);cursor:pointer}
+.range .input{width:76px;text-align:right}
+.rule{display:flex;align-items:center;gap:6px;font-size:var(--text-xs);flex-wrap:wrap}
+.offrow{display:flex;align-items:center;gap:6px;font-size:var(--text-xs);padding:4px 0}
+.offrow .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* 리뷰 */
+.rv{flex:1;min-height:0;display:grid}
+.rv.l-map{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 300px;grid-template-rows:minmax(0,1fr)}
+.rv.l-table{grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr) 300px;grid-template-rows:minmax(0,1fr)}
+.rv.l-image{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+.rv.l-image .rv-map{grid-column:1;grid-row:1;border-bottom:1px solid var(--border)}
+.rv.l-image .rv-tab{grid-column:1;grid-row:2}
+.rv-tab,.rv-map,.rv-img{overflow:hidden;min-width:0}
+.rv.l-image .rv-img{grid-column:2;grid-row:1/3}
+.rv.l-image .rv-map .bars,.rv.l-image .rv-map .ph+.mapbox+.ph{display:none}
+.rv-map,.rv-tab,.rv-img{display:flex;flex-direction:column;min-height:0;min-width:0;border-right:1px solid var(--border)}
+.rv-img{border-right:0}
+.rv-img .tools{display:flex;align-items:center;gap:6px;opacity:0;transition:opacity var(--t-fast)}
+.rv-img:hover .tools,.rv-img:focus-within .tools,.rv-img.tools-on .tools{opacity:1}
+.imgarea{flex:1;min-height:0;overflow:auto;padding:var(--s2) var(--s3) var(--s3)}
+.runs{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:var(--s2)}
+.rl-image .runs{grid-template-columns:repeat(auto-fill,minmax(128px,1fr))}
+.icell{display:flex;flex-direction:column;gap:4px;font-size:var(--text-xs);text-align:left;border-radius:var(--r-md);padding:4px;border:1px solid transparent}
+.icell:hover{background:var(--bg-hover)}
+.icell.cur{border-color:var(--accent);background:var(--bg-selected)}
+.icell .im{aspect-ratio:1;border-radius:6px;background:var(--bg-sunken);position:relative;overflow:hidden;display:grid;place-items:center;color:var(--fg-subtle);font-size:10.5px}
+.icell .im canvas{position:absolute;inset:0;width:100%;height:100%;image-rendering:auto}
+.icell .im.miss{background:repeating-linear-gradient(135deg,transparent 0 6px,var(--bg-hover) 6px 7px),var(--bg-sunken)}
+.icell .cap{display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+.icell .cap b{font-weight:600}
+.big{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--s2)}
+.insp{border-top:1px solid var(--border);padding:var(--s2) var(--s3);font-size:var(--text-xs);flex:none}
+.kv{display:grid;grid-template-columns:auto 1fr auto 1fr;gap:3px 10px;font-variant-numeric:tabular-nums}
+.kv dt{color:var(--fg-muted)}.kv dd{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.labels{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.labels button{height:22px;padding:0 7px;border-radius:5px;border:1px solid var(--border);font-size:var(--text-xs);display:inline-flex;align-items:center;gap:4px}
+.labels button:hover{border-color:var(--border-strong)}
+.labels button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:500}
+.hint{color:var(--fg-subtle);font-size:var(--text-xs);padding:var(--s4);text-align:center;line-height:1.5}
+.runseg{display:flex;gap:2px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.runseg::-webkit-scrollbar{display:none}
+.runseg button{height:22px;min-width:30px;padding:0 6px;border-radius:5px;font-size:var(--text-xs);color:var(--fg-muted);font-variant-numeric:tabular-nums;border:1px solid transparent}
+.runseg button:hover{background:var(--bg-hover);color:var(--fg)}
+.runseg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.runseg button.miss{text-decoration:line-through;text-decoration-color:var(--fg-subtle)}
+
+/* 좁은 칸 (나란히 보기) */
+@container pane (max-width: 900px){
+  .dsa-grid{grid-template-columns:1fr;grid-template-rows:minmax(200px,.9fr) minmax(0,1.1fr)}
+  .dsa-left{flex-direction:row;border-right:0;border-bottom:1px solid var(--border)}
+  .dsa-left .mapcol{flex:1;min-width:0;display:flex;flex-direction:column}
+  .dsa-left .barcol{width:46%;border-left:1px solid var(--border);display:flex;flex-direction:column}
+  .chartbox{height:120px}
+  .kpi{flex-basis:96px;padding:6px 10px}
+  .kpi .v{font-size:var(--text-lg)}
+  .rv.l-map,.rv.l-table{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+  .rv.l-map .rv-img,.rv.l-table .rv-img{grid-column:1/3;border-top:1px solid var(--border)}
+  .rv.l-image{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
+  .runs{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
+  .side{width:190px}
+  .hide-narrow{display:none!important}
+}
+@container pane (max-width: 640px){
+  .side{display:none}
+}
+
+.dsa-left .mapcol{flex:1;min-height:0;min-width:0;display:flex;flex-direction:column}
+.dsa-left .barcol{flex:none;max-height:40%;display:flex;flex-direction:column;border-top:1px solid var(--border)}
+@container pane (max-width: 900px){ .dsa-left .barcol{max-height:none;border-top:0} }
+
+.runseg{min-width:0;flex-shrink:1;overflow-x:auto;scrollbar-width:none}
+
+/* 떠 있는 것들 */
+#toasts{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;z-index:40;pointer-events:none}
+.toast{display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;border-radius:10px;background:#1d1d1f;color:#f5f5f7;font-size:var(--text-sm);box-shadow:var(--shadow-pop);pointer-events:auto;animation:tin var(--t-med) var(--ease)}
+:root[data-theme="dark"] .toast{background:#e8eefc;color:#0a101c}
+.toast button{color:#7db2ff;font-weight:600;padding:3px 8px;border-radius:5px}
+:root[data-theme="dark"] .toast button{color:#1747b8}
+.toast button:hover{background:rgba(128,128,128,.2)}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.scrim{position:fixed;inset:0;background:var(--overlay);z-index:30;display:none;align-items:flex-start;justify-content:center;padding-top:12vh}
+.scrim.show{display:flex}
+.palette{width:560px;max-width:calc(100vw - 32px);background:var(--bg-elev);border-radius:var(--r-lg);box-shadow:var(--shadow-pop);overflow:hidden;display:flex;flex-direction:column;max-height:60vh}
+.palette input{height:48px;border:0;border-bottom:1px solid var(--border);padding:0 var(--s4);font-size:var(--text-lg);background:transparent;outline:none}
+.plist{overflow:auto;padding:6px}
+.pitem{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:var(--r-sm);font-size:var(--text-md);width:100%;text-align:left}
+.pitem .g{font-size:var(--text-xs);color:var(--fg-subtle);margin-left:auto}
+.pitem.on{background:var(--accent-soft)}
+.pitem[aria-disabled="true"]{opacity:.5}
+.pgroup{font-size:var(--text-xs);color:var(--fg-subtle);font-weight:600;padding:8px 10px 4px}
+.help{width:520px;background:var(--bg-elev);border-radius:var(--r-lg);box-shadow:var(--shadow-pop);padding:var(--s4) var(--s5) var(--s5)}
+.help h3{margin:0 0 var(--s3);font-size:var(--text-lg)}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-size:var(--text-sm);align-items:center}
+.keys div:nth-child(odd){display:flex;gap:3px;justify-content:flex-end}
+.pop{position:fixed;z-index:35;background:var(--bg-elev);border-radius:var(--r-md);box-shadow:var(--shadow-pop);padding:6px;display:none;font-size:var(--text-sm);max-width:380px}
+.pop.show{display:block}
+.mi{display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;border-radius:5px;width:100%;text-align:left;white-space:nowrap}
+.mi:hover{background:var(--accent-soft)}
+.mi[aria-disabled="true"]{color:var(--fg-subtle)}
+.mi[aria-disabled="true"]:hover{background:transparent}
+.mi .g{margin-left:auto;color:var(--fg-subtle);font-size:var(--text-xs)}
+.msep{height:1px;background:var(--border);margin:4px 6px}
+.report{padding:8px 10px;font-size:var(--text-xs);line-height:1.6}
+.report b{font-size:var(--text-sm)}
+.report .w{color:var(--warning)}
+.report .ok{color:var(--success)}
+.cal{padding:6px 8px 8px;width:252px}
+.cal .hd{display:flex;align-items:center;justify-content:space-between;font-weight:600;margin-bottom:6px}
+.cal .g7{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:var(--text-xs)}
+.cal .g7 span{color:var(--fg-subtle);height:22px;line-height:22px}
+.cal .g7 button{height:28px;border-radius:5px;font-variant-numeric:tabular-nums}
+.cal .g7 button:hover{background:var(--bg-hover)}
+.cal .g7 button.in{background:var(--accent-soft);border-radius:0}
+.cal .g7 button.end{background:var(--accent);color:var(--accent-fg)}
+.cal .g7 button.has::after{content:"";display:block;width:4px;height:4px;border-radius:50%;background:var(--accent);margin:-3px auto 0;opacity:.7}
+.cal .g7 button.out{color:var(--fg-subtle);opacity:.5}
+.cal .ft{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.chipcard{border:1px solid var(--border);border-radius:var(--r-md);padding:10px 12px;margin:6px 4px 4px;font-size:var(--text-xs);line-height:1.6}
+.chipcard .lchip{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 7px;border-radius:5px;background:var(--accent-soft);color:var(--accent);font-weight:500;margin-bottom:6px}
+.chipcard pre{margin:6px 0 0;font:10.5px/1.5 var(--font-mono);color:var(--fg-muted);white-space:pre-wrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div id="proto-bar">
+  <b>KLARF 뷰어 시안</b><span>합성 데이터 · 오늘 = 2026-12-09</span>
+  <span class="sep"></span>
+  <div class="scene" id="scene" aria-label="30초 장면 진행"></div>
+  <span class="sp"></span>
+  <span id="perf"></span>
+  <div class="seg" id="shellSeg" title="같은 화면이 두 껍데기에서 돈다"><button data-v="web" aria-pressed="true">웹</button><button data-v="tool">설비</button></div>
+  <div class="seg" id="themeSeg"><button data-v="light">라이트</button><button data-v="dark">다크</button></div>
+</div>
+<div id="win">
+  <header id="titlebar">
+    <div class="brand"><span class="logo">K</span>KLARF 뷰어</div>
+    <nav id="tabs" role="tablist" aria-label="열린 탭"></nav>
+    <div class="tb-right">
+      <span class="savestate" id="savestate"></span>
+      <div class="seg sm" id="splitSeg" aria-label="나란히 보기"><button data-v="one" title="한 칸">한 칸</button><button data-v="h" title="좌우로 나란히 (\)">좌우</button><button data-v="v" title="상하로 나란히 (Shift+\)">상하</button></div>
+      <button class="search-btn" id="openPalette"><svg class="i" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5 14 14"/></svg><span>명령·웨이퍼 찾기</span><span class="sp"></span><kbd>Ctrl</kbd><kbd>K</kbd></button>
+      <button class="icon-btn" id="openHelp" title="단축키 (?)"><svg class="i" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M6.3 6.2a1.8 1.8 0 1 1 2.5 1.7c-.5.2-.8.6-.8 1.1v.4"/><circle cx="8" cy="11.4" r=".4" fill="currentColor"/></svg></button>
+    </div>
+  </header>
+  <main id="panes"></main>
+</div>
+<div id="toasts" aria-live="polite"></div>
+<div class="scrim" id="palScrim"><div class="palette" role="dialog" aria-label="명령 팔레트"><input id="palInput" placeholder="명령, 웨이퍼, 최근 분석 찾기" autocomplete="off"><div class="plist" id="palList"></div></div></div>
+<div class="scrim" id="helpScrim"><div class="help" role="dialog" aria-label="단축키"><h3>단축키</h3><div class="keys" id="keys"></div></div></div>
+<div class="pop" id="pop"></div>
+<div class="sr" id="live" aria-live="polite"></div>
+<script>
+'use strict';
+/* ========== 도구 ========== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmt = n => Math.round(n).toLocaleString('ko-KR');
+const pct = (v, d = 1) => isFinite(v) ? (v * 100).toFixed(d) + '%' : '—';
+function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function gauss(r) { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
+function hashStr(s) { let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return x >>> 0; }
+const isDark = () => document.documentElement.dataset.theme === 'dark';
+const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const IC = {
+  start: '<svg class="i kind" viewBox="0 0 16 16"><path d="M2.5 4.5h4l1.5 1.5h5.5v6.5h-11z"/></svg>',
+  review: '<svg class="i kind" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.8"/><circle cx="6" cy="7" r=".8" fill="currentColor"/><circle cx="9.6" cy="9.4" r=".8" fill="currentColor"/><circle cx="9" cy="5.6" r=".8" fill="currentColor"/></svg>',
+  dsa: '<svg class="i kind" viewBox="0 0 16 16"><circle cx="6.2" cy="8" r="4.2"/><circle cx="9.8" cy="8" r="4.2"/></svg>',
+  x: '<svg class="i" viewBox="0 0 16 16" style="width:12px;height:12px"><path d="M4 4l8 8M12 4l-8 8"/></svg>',
+  plus: '<svg class="i" viewBox="0 0 16 16"><path d="M8 3.5v9M3.5 8h9"/></svg>',
+  minus: '<svg class="i" viewBox="0 0 16 16"><path d="M3.5 8h9"/></svg>',
+  fit: '<svg class="i" viewBox="0 0 16 16"><path d="M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3"/></svg>',
+  folder: '<svg class="i" viewBox="0 0 16 16"><path d="M2.5 4.5h4l1.5 1.5h5.5v6.5h-11z"/></svg>',
+  cal: '<svg class="i" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/></svg>',
+  link: '<svg class="i" viewBox="0 0 16 16"><path d="M6.8 9.2l2.4-2.4M7.5 4.8l1-1a2.6 2.6 0 0 1 3.7 3.7l-1 1M8.5 11.2l-1 1a2.6 2.6 0 0 1-3.7-3.7l1-1"/></svg>',
+  dots: '<svg class="i" viewBox="0 0 16 16"><circle cx="4" cy="8" r=".9" fill="currentColor"/><circle cx="8" cy="8" r=".9" fill="currentColor"/><circle cx="12" cy="8" r=".9" fill="currentColor"/></svg>',
+  check: '<svg class="i" viewBox="0 0 16 16" style="width:12px;height:12px"><path d="M3.5 8.5l3 3 6-7"/></svg>',
+  img: '<svg class="i" viewBox="0 0 16 16"><rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M2.5 11l3-3 2.5 2.5 2-2 3.5 3.5"/></svg>',
+  export: '<svg class="i" viewBox="0 0 16 16"><path d="M8 2.5v7M5 5.5l3-3 3 3M3 10v3h10v-3"/></svg>',
+  sliders: '<svg class="i" viewBox="0 0 16 16"><path d="M3 5h6M12 5h1M3 11h1M7 11h6"/><circle cx="10.5" cy="5" r="1.5"/><circle cx="5.5" cy="11" r="1.5"/></svg>',
+};
+const PERF = [];
+function perf(label, ms) { PERF.unshift(label + ' ' + (ms < 10 ? ms.toFixed(1) : Math.round(ms)) + 'ms'); PERF.length = Math.min(PERF.length, 3); $('#perf').textContent = PERF.join(' · '); }
+
+/* ========== 도메인 상수 (합성 기준) ========== */
+const CLASSES = [
+  { id: 1, name: '파티클', type: 'DOI', c: ['#2f6fed', '#7aa5ff'] },
+  { id: 2, name: '스크래치', type: 'DOI', c: ['#d63b3b', '#ff8080'] },
+  { id: 3, name: '패턴 불량', type: 'DOI', c: ['#7c3aed', '#b694ff'] },
+  { id: 4, name: '잔류물', type: 'DOI', c: ['#0f8a6a', '#4fd3a8'] },
+  { id: 5, name: '색 얼룩', type: 'Non-DOI', c: ['#b8860b', '#f2c14e'] },
+  { id: 6, name: '이전 층', type: 'Non-DOI', c: ['#8a6d5a', '#c9a58c'] },
+  { id: 7, name: '노이즈', type: 'Non-visual', c: ['#9a9aa2', '#7d8aa3'] },
+  { id: 8, name: '미분류', type: 'Other', c: ['#c0397b', '#ff7fbf'] },
+];
+const TYPES = ['DOI', 'Non-DOI', 'Non-visual', 'Other'];
+const ccol = id => CLASSES[id - 1].c[isDark() ? 1 : 0];
+const ctype = id => CLASSES[id - 1].type;
+const WR = 150000, DIE_W = 10000, DIE_H = 12000;
+const DAY = 86400000, TODAY = new Date(2026, 11, 9, 13, 20).getTime();
+const day0 = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const hm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+const md = t => { const d = new Date(t); return (d.getMonth() + 1) + '/' + d.getDate(); };
+const whenStr = t => day0(t) === day0(TODAY) ? '오늘 ' + hm(t) : day0(t) === day0(TODAY - DAY) ? '어제 ' + hm(t) : md(t) + ' ' + hm(t);
+
+/* ========== 합성 데이터: 웨이퍼 색인 ========== */
+const WAFERS = [], WMAP = new Map();
+function addW(w) { w.n = w.n | 0; w.warn = w.warn || []; WAFERS.push(w); WMAP.set(w.id, w); }
+(function makeIndex() {
+  const r = rng(42);
+  for (let k = 0; k < 10; k++) addW({ id: 'R' + (k + 1), file: 'L2412-031_W05_RUN' + String(k + 1).padStart(2, '0') + '.001', ext: '001', ver: '1.8', t: day0(TODAY) + (11 * 60 + 30 + k * 11) * 60000, lot: 'L2412-031', wafer: 'W05', tool: 'INSP-A1', recipe: 'DOI-STD-v3', step: 'M1 CMP 후', kind: 'rep', run: k, tag: '반복 ' + (k + 1) + '회차', fileW: 1 });
+  for (let k = 1; k <= 25; k++) addW({ id: 'B' + k, file: 'L2412-031_B2.klf', ext: 'klf', ver: '1.2', t: day0(TODAY) + (8 * 60 + 40) * 60000 + k * 40000, lot: 'L2412-031', wafer: 'W' + String(k).padStart(2, '0'), tool: 'INSP-B2', recipe: 'FAST-v1', step: 'M1 CMP 후', kind: k === 5 ? 'b' : 'gen', seed: 500 + k, fileW: 25, n: k === 5 ? 0 : 120 + Math.floor(r() * 900) });
+  const lots = [
+    [1, 'L2412-027', 'INSP-A1', 'DOI-STD-v3', 'V1 식각 후', 'klarf', '1.8'], [3, 'L2412-019', 'INSP-A2', 'DOI-STD-v3', 'M1 CMP 후', '001', '1.8'],
+    [6, 'L2412-011', 'INSP-E1', 'EDGE-v2', '증착 후', 'txt', '1.2'], [9, 'L2411-118', 'INSP-A1', 'DOI-STD-v2', 'M1 CMP 후', '001', '1.8'],
+    [14, 'L2411-090', 'INSP-A2', 'DOI-STD-v2', 'V1 식각 후', 'dat', '1.2'], [20, 'L2411-077-REWORK-SPLIT-B', 'INSP-B2', 'FAST-v1', '재작업 후 확인', 'klarf', '1.9'],
+    [27, 'L2411-052', 'INSP-E1', 'EDGE-v2', '증착 후', '001', '1.1'], [33, 'L2411-031', 'INSP-A1', 'DOI-STD-v2', 'M1 CMP 후', 'klf', '1.8'],
+    [41, 'L2410-099', 'INSP-A2', 'DOI-STD-v1', 'V1 식각 후', 'txt', '1.2'],
+  ];
+  lots.forEach(([ago, lot, tool, recipe, step, ext, ver], li) => {
+    const t0 = day0(TODAY - ago * DAY) + (9 * 60 + Math.floor(r() * 400)) * 60000;
+    for (let k = 1; k <= 25; k++) {
+      const w = { id: 'G' + li + '_' + k, file: lot + '.' + ext, ext, ver, t: t0 + k * 45000, lot, wafer: 'W' + String(k).padStart(2, '0'), tool, recipe, step, kind: 'gen', seed: li * 100 + k, fileW: 25, n: 80 + Math.floor(Math.pow(r(), 2) * 2600) };
+      if (lot === 'L2411-090' && k === 12) { w.n = 120000; w.tag = '대용량'; }
+      if (lot === 'L2412-019' && k === 3) { w.n = 0; }
+      if (lot === 'L2412-011') w.warn = ["'FINEBINNUMBER' 열 없음 → 클래스는 CLASSNUMBER 사용", '알 수 없는 필드 2종 보존 (기타 필드에서 확인)'];
+      if (ver === '1.9') w.warn = ['버전 1.9: 처음 보는 번호 → 블록형 문법으로 읽음', '이해한 레코드 18 / 20 (나머지 2개 보존)'];
+      addW(w);
+    }
+  });
+})();
+
+/* ========== 합성 데이터: 반복 측정 결함 ========== */
+const TRUTH = (function () {
+  const r = rng(731), T = [];
+  const pickCls = () => { const u = r(); return u < .30 ? 1 : u < .37 ? 2 : u < .49 ? 3 : u < .59 ? 4 : u < .73 ? 5 : u < .83 ? 6 : u < .91 ? 7 : 8; };
+  const pDet = c => { const t = ctype(c); if (t === 'DOI') return r() < .13 ? .3 + .4 * r() : .985; if (t === 'Non-DOI') return r() < .3 ? .3 + .4 * r() : .9; if (c === 7) return .2 + .35 * r(); return .8; };
+  for (let i = 0; i < 240; i++) { const a = r() * 2 * Math.PI, d = Math.sqrt(r()) * 145000; const c = pickCls(); T.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, cls: c, p: pDet(c), size: Math.exp(gauss(r) * .6 - .6) }); }
+  for (let i = 0; i < 24; i++) { const s = i / 23; T.push({ x: -60000 + s * 52000, y: 30000 + s * 24000 + Math.sin(s * 3) * 2000, cls: 2, p: i % 5 === 2 ? .5 : .97, size: .4 + r() * .5 }); }
+  for (let i = 0; i < 14; i++) { const a = r() * 2 * Math.PI, d = r() * 2200; T.push({ x: 82000 + Math.cos(a) * d, y: -64000 + Math.sin(a) * d, cls: 4, p: .9, size: .3 + r() }); }
+  return T;
+})();
+function detsFromTruth(seed, p, dx, dy, noiseN) {
+  const r = rng(seed), X = [], Y = [], C = [], S = [], I = [], Q = [];
+  for (const t of TRUTH) {
+    if (r() >= t.p * p) continue;
+    X.push(t.x + gauss(r) * 22 + dx); Y.push(t.y + gauss(r) * 22 + dy);
+    let c = t.cls; if (r() < .04) c = c === 8 ? 1 : c + 1; C.push(c);
+    S.push(t.size * (.85 + r() * .3)); I.push(r() < .92 ? 2 : 0);
+  }
+  for (let i = 0; i < noiseN; i++) { const a = r() * 2 * Math.PI, d = Math.sqrt(r()) * 146000; X.push(Math.cos(a) * d + dx); Y.push(Math.sin(a) * d + dy); C.push(7); S.push(.05 + r() * .1); I.push(r() < .6 ? 1 : 0); }
+  return pack(X, Y, C, S, I);
+}
+function pack(X, Y, C, S, I) { const n = X.length; return { n, x: Float32Array.from(X), y: Float32Array.from(Y), cls: Uint8Array.from(C), size: Float32Array.from(S), img: Uint8Array.from(I) }; }
+function genDefects(w, cap) {
+  const n = cap ? Math.min(cap, w.n) : w.n, r = rng(w.seed * 7919 + 13), x = new Float32Array(n), y = new Float32Array(n), cls = new Uint8Array(n), size = new Float32Array(n), img = new Uint8Array(n);
+  const cl = [[r() * 2 - 1, r() * 2 - 1], [r() * 2 - 1, r() * 2 - 1]].map(([a, b]) => [a * 90000, b * 90000]);
+  const sa = r() * Math.PI, sx = (r() - .5) * 120000, sy = (r() - .5) * 120000, edge = w.recipe.startsWith('EDGE');
+  for (let i = 0; i < n; i++) {
+    const u = r(); let px, py, c;
+    if (u < (edge ? .45 : .08)) { const a = r() * 2 * Math.PI, d = 138000 + r() * 9000; px = Math.cos(a) * d; py = Math.sin(a) * d; c = r() < .6 ? 5 : 6; }
+    else if (u < (edge ? .55 : .22)) { const k = cl[i & 1], a = r() * 2 * Math.PI, d = Math.abs(gauss(r)) * 5000; px = k[0] + Math.cos(a) * d; py = k[1] + Math.sin(a) * d; c = r() < .7 ? 1 : 4; }
+    else if (u < (edge ? .6 : .32)) { const s = (r() - .5) * 70000; px = sx + Math.cos(sa) * s + gauss(r) * 300; py = sy + Math.sin(sa) * s + gauss(r) * 300; c = 2; }
+    else { const a = r() * 2 * Math.PI, d = Math.sqrt(r()) * 146000; px = Math.cos(a) * d; py = Math.sin(a) * d; const v = r(); c = v < .3 ? 1 : v < .42 ? 3 : v < .52 ? 4 : v < .66 ? 5 : v < .74 ? 6 : v < .9 ? 7 : 8; }
+    if (px * px + py * py > 148000 * 148000) { px *= .97; py *= .97; }
+    x[i] = px; y[i] = py; cls[i] = c; size[i] = Math.exp(gauss(r) * .7 - .4); img[i] = r() < .85 ? 2 : 0;
+  }
+  return { n, x, y, cls, size, img };
+}
+const DCACHE = new Map(); const DCACHE_MAX = 14;
+function defectsOf(w) {
+  let d = DCACHE.get(w.id); if (d) { DCACHE.delete(w.id); DCACHE.set(w.id, d); return d; }
+  const t0 = performance.now();
+  if (w.kind === 'rep') d = detsFromTruth(1000 + w.run * 17, 1, 0, 0, 18 + ((w.run * 7) % 13));
+  else if (w.kind === 'b') d = detsFromTruth(4242, .96, 340, -210, 26);
+  else d = genDefects(w);
+  if (w.kind !== 'gen') w.n = d.n;
+  d.origin = w.tool === 'INSP-B2' ? { x: -DIE_W / 2, y: -DIE_H / 2 } : { x: 0, y: 0 };
+  d.lowContrast = w.kind === 'rep' && (w.run === 3 || w.run === 7);
+  DCACHE.set(w.id, d); if (DCACHE.size > DCACHE_MAX) DCACHE.delete(DCACHE.keys().next().value);
+  const ms = performance.now() - t0; if (d.n > 20000) perf('열기 ' + fmt(d.n) + '개', ms);
+  return d;
+}
+WAFERS.forEach(w => { if (w.kind === 'rep' || w.kind === 'b') w.n = defectsOf(w).n; });
+const dieOf = (d, i) => [Math.floor((d.x[i] - d.origin.x) / DIE_W), Math.floor((d.y[i] - d.origin.y) / DIE_H)];
+const wLabel = w => w.lot + ' · ' + w.wafer;
+const wShort = w => w.kind === 'rep' ? 'R' + String(w.run + 1).padStart(2, '0') : w.tool.replace('INSP-', '') + ' ' + w.wafer;
+
+/* ========== 매칭 (DSA) ========== */
+// 규칙: 입력 순서대로 → 보정(이동) → 반경 안 최근접, 입력마다 마스터당 하나 → 못 맞추면 새 마스터. 좌표 기준은 첫 입력.
+function buildMasters(inputs, radius, offsets) {
+  const t0 = performance.now(), K = inputs.length, cell = Math.max(radius, 50), grid = new Map();
+  const M = { x: [], y: [], cls: [], size: [], hits: [] }; const d2m = [];
+  const key = (cx, cy) => cx * 100003 + cy;
+  for (let k = 0; k < K; k++) {
+    const w = WMAP.get(inputs[k]), d = defectsOf(w), off = offsets[inputs[k]] || { dx: 0, dy: 0 }, map = new Int32Array(d.n).fill(-1);
+    for (let i = 0; i < d.n; i++) {
+      const x = d.x[i] - off.dx, y = d.y[i] - off.dy, cx = Math.floor(x / cell), cy = Math.floor(y / cell);
+      let best = -1, bd = radius * radius;
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const arr = grid.get(key(cx + a, cy + b)); if (!arr) continue; for (const m of arr) { if (M.hits[m][k] >= 0) continue; const ex = M.x[m] - x, ey = M.y[m] - y, dd = ex * ex + ey * ey; if (dd <= bd) { bd = dd; best = m; } } }
+      if (best < 0) { best = M.x.length; M.x.push(x); M.y.push(y); M.cls.push(d.cls[i]); M.size.push(d.size[i]); M.hits.push(new Int32Array(K).fill(-1)); const kk = key(cx, cy); let arr = grid.get(kk); if (!arr) grid.set(kk, arr = []); arr.push(best); }
+      M.hits[best][k] = i; map[i] = best;
+    }
+    d2m.push(map);
+  }
+  const n = M.x.length, cnt = new Uint8Array(n);
+  for (let m = 0; m < n; m++) { let c = 0; for (let k = 0; k < K; k++) if (M.hits[m][k] >= 0) c++; cnt[m] = c; }
+  const isDOI = m => ctype(M.cls[m]) === 'DOI';
+  const doiTotal = M.cls.filter(c => ctype(c) === 'DOI').length;
+  const per = inputs.map((id, k) => {
+    const d = defectsOf(WMAP.get(id)); let cap = 0, nuis = 0, fresh = 0;
+    for (let m = 0; m < n; m++) if (isDOI(m) && M.hits[m][k] >= 0) cap++;
+    for (let i = 0; i < d.n; i++) { const t = ctype(M.cls[d2m[k][i]]); if (t === 'Non-DOI' || t === 'Non-visual') nuis++; }
+    if (k > 0) { for (let i = 0; i < d.n; i++) { const m = d2m[k][i]; let earlier = false; for (let j = 0; j < k; j++) if (M.hits[m][j] >= 0) { earlier = true; break; } if (earlier) fresh++; } }
+    return { cap: doiTotal ? cap / doiTotal : NaN, nuis: d.n ? nuis / d.n : NaN, n: d.n, matchRate: k ? fresh / Math.max(1, d.n) : 1 };
+  });
+  const flick = m => K >= 3 && cnt[m] >= 2 && cnt[m] <= K - 1;
+  const ms = performance.now() - t0; perf('매칭', ms);
+  return { M, n, cnt, d2m, per, doiTotal, flick, K, ms };
+}
+function estimateOffset(refId, id) {
+  const a = defectsOf(WMAP.get(refId)), b = defectsOf(WMAP.get(id)), cell = 2000, g = new Map(), dx = [], dy = [];
+  for (let i = 0; i < a.n; i++) { const k = Math.floor(a.x[i] / cell) * 100003 + Math.floor(a.y[i] / cell); (g.get(k) || g.set(k, []).get(k)).push(i); }
+  for (let i = 0; i < b.n; i++) {
+    const cx = Math.floor(b.x[i] / cell), cy = Math.floor(b.y[i] / cell); let best = -1, bd = 1500 * 1500;
+    for (let p = -1; p <= 1; p++) for (let q = -1; q <= 1; q++) { const arr = g.get((cx + p) * 100003 + cy + q); if (arr) for (const j of arr) { const ex = b.x[i] - a.x[j], ey = b.y[i] - a.y[j], dd = ex * ex + ey * ey; if (dd < bd) { bd = dd; best = j; } } }
+    if (best >= 0) { dx.push(b.x[i] - a.x[best]); dy.push(b.y[i] - a.y[best]); }
+  }
+  const med = v => { v.sort((p, q) => p - q); return v.length ? v[v.length >> 1] : 0; };
+  return { dx: Math.round(med(dx) / 10) * 10, dy: Math.round(med(dy) / 10) * 10 };
+}
+
+/* ========== 합성 이미지 ========== */
+function drawDefectImage(cv, seed, cls, opt) {
+  const S = 96; cv.width = S; cv.height = S; const ctx = cv.getContext('2d'), im = ctx.createImageData(S, S), r = rng(seed);
+  const lo = opt.low ? .35 : 1, ch = opt.ch || 'rgb', ang = r() * Math.PI;
+  const bx = 0.5 + gauss(r) * .04, by = 0.5 + gauss(r) * .04, rad = 6 + r() * 7, dark = cls !== 5;
+  const buf = new Float32Array(S * S * 3); let mn = 1e9, mx = -1e9;
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++) {
+    const u = i / S, v = j / S, line = (Math.sin((u * 7 + v * 1.2) * Math.PI * 2) > .55 ? 1 : 0), via = ((i % 24) - 12) ** 2 + ((j % 24) - 12) ** 2 < 14 ? 1 : 0;
+    let base = .52 + line * .14 - via * .1 + gauss(r) * .025;
+    const dxp = (u - bx) * S, dyp = (v - by) * S; let dfx = 0;
+    if (cls === 2) { const t = Math.abs(dxp * Math.sin(ang) - dyp * Math.cos(ang)); dfx = t < 1.6 && Math.abs(dxp * Math.cos(ang) + dyp * Math.sin(ang)) < 34 ? .38 : 0; }
+    else if (cls === 3) dfx = Math.abs(dxp) < rad && Math.abs(dyp) < rad * .45 ? .3 : 0;
+    else if (cls === 7) dfx = r() < .05 && dxp * dxp + dyp * dyp < 300 ? .12 : 0;
+    else { const dd = Math.sqrt(dxp * dxp + dyp * dyp) + (cls === 4 ? Math.sin(Math.atan2(dyp, dxp) * 5) * 3 : 0); dfx = dd < rad ? .36 * (1 - dd / rad * .5) : 0; }
+    const val = base + (dark ? -dfx : dfx * .6);
+    const R = (val + (cls === 5 ? dfx * .6 : 0)) * 1.04, G = val * .98 + (cls === 4 ? dfx * .2 : 0), B = val * .9 + line * .06;
+    const k = (j * S + i) * 3; buf[k] = .5 + (R - .5) * lo; buf[k + 1] = .5 + (G - .5) * lo; buf[k + 2] = .5 + (B - .5) * lo;
+  }
+  const ci = ch === 'r' ? 0 : ch === 'g' ? 1 : ch === 'b' ? 2 : -1;
+  if (opt.auto) for (let p = 0; p < S * S; p++) { const v = ci < 0 ? (buf[p * 3] + buf[p * 3 + 1] + buf[p * 3 + 2]) / 3 : buf[p * 3 + ci]; if (v < mn) mn = v; if (v > mx) mx = v; }
+  const st = opt.auto && mx > mn ? 1 / (mx - mn) : 1, of = opt.auto ? mn : 0;
+  for (let p = 0; p < S * S; p++) {
+    const o = p * 4; let R = buf[p * 3], G = buf[p * 3 + 1], B = buf[p * 3 + 2];
+    if (ci >= 0) R = G = B = buf[p * 3 + ci];
+    im.data[o] = Math.max(0, Math.min(255, (R - of) * st * 255)); im.data[o + 1] = Math.max(0, Math.min(255, (G - of) * st * 255)); im.data[o + 2] = Math.max(0, Math.min(255, (B - of) * st * 255)); im.data[o + 3] = 255;
+  }
+  ctx.putImageData(im, 0, 0);
+}
+
+/* ========== 웨이퍼 맵 (Canvas 2D) ========== */
+class WMap {
+  constructor(box, o) {
+    this.box = box; this.o = o; this.cv = document.createElement('canvas'); box.prepend(this.cv); this.ctx = this.cv.getContext('2d');
+    this.d = null; this.s = 1; this.cx = 0; this.cy = 0; this.W = 0; this.H = 0; this.hover = -1; this.band = null; this.fitted = false;
+    new ResizeObserver(() => this.resize()).observe(box);
+    const cv = this.cv; let down = null, space = false;
+    cv.addEventListener('wheel', e => { e.preventDefault(); const f = Math.exp(-e.deltaY * .0015), [wx, wy] = this.s2w(e.offsetX, e.offsetY); this.s = Math.min(Math.max(this.s * f, this.fitS * .6), this.fitS * 400); this.cx = wx - (e.offsetX - this.W / 2) / this.s; this.cy = wy + (e.offsetY - this.H / 2) / this.s; this.draw(); }, { passive: false });
+    cv.addEventListener('mousedown', e => { down = { x: e.offsetX, y: e.offsetY, cx: this.cx, cy: this.cy, pan: e.button !== 0 || e.altKey || space, ev: e }; e.preventDefault(); this.box.focus && this.box.focus({ preventScroll: true }); });
+    cv.addEventListener('contextmenu', e => e.preventDefault());
+    window.addEventListener('mousemove', e => {
+      if (!down) return; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      if (down.pan) { this.cx = down.cx - (x - down.x) / this.s; this.cy = down.cy + (y - down.y) / this.s; this.draw(); }
+      else if (this.o.onBox && (Math.abs(x - down.x) > 4 || Math.abs(y - down.y) > 4)) { this.band = [down.x, down.y, x, y]; this.draw(); }
+    });
+    window.addEventListener('mouseup', e => {
+      if (!down) return; const dn = down; down = null;
+      if (this.band) { const [a, b, c, d] = this.band; this.band = null; const [x1, y1] = this.s2w(Math.min(a, c), Math.max(b, d)), [x2, y2] = this.s2w(Math.max(a, c), Math.min(b, d)); this.o.onBox(this.inRect(x1, y1, x2, y2), e); this.draw(); }
+      else if (!dn.pan && e.target === cv) { const i = this.pick(dn.x, dn.y); this.o.onPick && this.o.onPick(i, e); }
+    });
+    cv.addEventListener('mousemove', e => { if (down) return; const i = this.pick(e.offsetX, e.offsetY); if (i !== this.hover) { this.hover = i; this.o.onHover && this.o.onHover(i); this.draw(); } cv.style.cursor = i >= 0 ? 'pointer' : 'crosshair'; });
+    cv.addEventListener('mouseleave', () => { if (this.hover >= 0) { this.hover = -1; this.o.onHover && this.o.onHover(-1); this.draw(); } });
+    cv.addEventListener('dblclick', () => { this.fit(); this.draw(); });
+    window.addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && document.activeElement === document.body) space = true; });
+    window.addEventListener('keyup', e => { if (e.code === 'Space') space = false; });
+  }
+  set(d) { this.d = d; this.index(); if (!this.fitted) this.fit(); this.draw(); }
+  index() { const d = this.d, g = new Map(); this.cell = 3000; if (d) for (let i = 0; i < d.n; i++) { const k = Math.floor(d.x[i] / this.cell) * 100003 + Math.floor(d.y[i] / this.cell); let a = g.get(k); if (!a) g.set(k, a = []); a.push(i); } this.grid = g; }
+  resize() { const r = this.box.getBoundingClientRect(); if (!r.width || !r.height) return; const dpr = window.devicePixelRatio || 1; this.W = r.width; this.H = r.height; this.cv.width = r.width * dpr; this.cv.height = r.height * dpr; this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0); const old = this.fitS; this.fitS = Math.min(this.W, this.H) * .92 / (2 * WR); if (!this.fitted || !old) this.fit(); else this.s *= this.fitS / old; this.draw(); }
+  fit() { if (!this.W) return; this.fitS = Math.min(this.W, this.H) * .92 / (2 * WR); this.s = this.fitS; this.cx = 0; this.cy = 0; this.fitted = true; }
+  zoom(f) { this.s = Math.min(Math.max(this.s * f, this.fitS * .6), this.fitS * 400); this.draw(); }
+  w2s(x, y) { return [(x - this.cx) * this.s + this.W / 2, this.H / 2 - (y - this.cy) * this.s]; }
+  s2w(x, y) { return [(x - this.W / 2) / this.s + this.cx, this.cy - (y - this.H / 2) / this.s]; }
+  inRect(x1, y1, x2, y2) { const d = this.d, out = []; if (!d) return out; const vis = this.o.visible; for (let i = 0; i < d.n; i++) if (d.x[i] >= x1 && d.x[i] <= x2 && d.y[i] >= y1 && d.y[i] <= y2 && (!vis || vis(i))) out.push(i); return out; }
+  pick(sx, sy) {
+    const d = this.d; if (!d) return -1; const [wx, wy] = this.s2w(sx, sy), rw = 7 / this.s, vis = this.o.visible; let best = -1, bd = rw * rw;
+    const c0 = Math.floor((wx - rw) / this.cell), c1 = Math.floor((wx + rw) / this.cell), r0 = Math.floor((wy - rw) / this.cell), r1 = Math.floor((wy + rw) / this.cell);
+    for (let a = c0; a <= c1; a++) for (let b = r0; b <= r1; b++) { const arr = this.grid.get(a * 100003 + b); if (!arr) continue; for (const i of arr) { if (vis && !vis(i)) continue; const ex = d.x[i] - wx, ey = d.y[i] - wy, dd = ex * ex + ey * ey; if (dd < bd) { bd = dd; best = i; } } }
+    return best;
+  }
+  draw() {
+    if (!this.W) return; const t0 = performance.now(), c = this.ctx, d = this.d, o = this.o;
+    c.clearRect(0, 0, this.W, this.H);
+    const [ox, oy] = this.w2s(0, 0), R = WR * this.s;
+    c.fillStyle = cssv('--wafer-fill'); c.beginPath(); c.arc(ox, oy, R, 0, Math.PI * 2); c.fill();
+    c.save(); c.beginPath(); c.arc(ox, oy, R, 0, Math.PI * 2); c.clip();
+    if (DIE_W * this.s > 5) {
+      const org = d && d.origin || { x: 0, y: 0 }; c.strokeStyle = cssv('--die-line'); c.lineWidth = 1; c.beginPath();
+      const [x0, y0] = this.s2w(0, this.H), [x1, y1] = this.s2w(this.W, 0);
+      for (let x = Math.floor((x0 - org.x) / DIE_W) * DIE_W + org.x; x <= x1; x += DIE_W) { const sx = Math.round(this.w2s(x, 0)[0]) + .5; c.moveTo(sx, 0); c.lineTo(sx, this.H); }
+      for (let y = Math.floor((y0 - org.y) / DIE_H) * DIE_H + org.y; y <= y1; y += DIE_H) { const sy = Math.round(this.w2s(0, y)[1]) + .5; c.moveTo(0, sy); c.lineTo(this.W, sy); }
+      c.stroke();
+    }
+    c.restore();
+    c.strokeStyle = cssv('--wafer-edge'); c.lineWidth = 1; c.beginPath(); c.arc(ox, oy, R, Math.PI * .5 + .03, Math.PI * 2.5 - .03); c.stroke();
+    c.beginPath(); c.arc(ox, oy + R, 4, Math.PI, 0); c.stroke();
+    if (d) {
+      const n = d.n, sz = Math.max(2, Math.min(6, 2 + Math.log2(this.s / this.fitS + 1) * 1.4)), hs = sz / 2, vis = o.visible, W = this.W, H = this.H;
+      const big = n > 30000;
+      if (vis) { c.globalAlpha = isDark() ? .16 : .18; c.fillStyle = cssv('--fg-subtle'); for (let i = 0; i < n; i++) { if (vis(i)) continue; const sx = (d.x[i] - this.cx) * this.s + W / 2, sy = H / 2 - (d.y[i] - this.cy) * this.s; if (sx < -4 || sy < -4 || sx > W + 4 || sy > H + 4) continue; c.fillRect(sx - hs, sy - hs, sz, sz); } c.globalAlpha = 1; }
+      c.globalAlpha = big ? .75 : 1;
+      for (const k of [7, 8, 5, 6, 1, 2, 3, 4]) { /* 덜 중요한 Type을 먼저 그려 DOI가 위에 오게 한다 */
+        c.fillStyle = ccol(k);
+        for (let i = 0; i < n; i++) { if (d.cls[i] !== k || (vis && !vis(i))) continue; const sx = (d.x[i] - this.cx) * this.s + W / 2, sy = H / 2 - (d.y[i] - this.cy) * this.s; if (sx < -4 || sy < -4 || sx > W + 4 || sy > H + 4) continue; c.fillRect(sx - hs, sy - hs, sz, sz); }
+      }
+      c.globalAlpha = 1;
+      if (o.ring) { c.strokeStyle = cssv('--flick'); c.lineWidth = 1.3; c.beginPath(); for (let i = 0; i < n; i++) { if (!o.ring(i) || (vis && !vis(i))) continue; const [sx, sy] = this.w2s(d.x[i], d.y[i]); c.moveTo(sx + hs + 2.5, sy); c.arc(sx, sy, hs + 2.5, 0, Math.PI * 2); } c.stroke(); }
+      const sel = o.sel && o.sel(); if (sel && sel.size) { c.strokeStyle = cssv('--accent'); c.lineWidth = 1.5; c.beginPath(); for (const i of sel) { if (i < 0 || i >= n) continue; const [sx, sy] = this.w2s(d.x[i], d.y[i]); c.moveTo(sx + hs + 3, sy); c.arc(sx, sy, hs + 3, 0, Math.PI * 2); } c.stroke(); }
+      const hv = o.hoverExt != null && o.hoverExt() >= 0 ? o.hoverExt() : this.hover;
+      if (hv >= 0 && hv < n) { const [sx, sy] = this.w2s(d.x[hv], d.y[hv]); c.strokeStyle = cssv('--fg-muted'); c.lineWidth = 1; c.beginPath(); c.arc(sx, sy, hs + 5, 0, Math.PI * 2); c.stroke(); }
+      const f = o.focus ? o.focus() : -1;
+      if (f >= 0 && f < n) { const [sx, sy] = this.w2s(d.x[f], d.y[f]); c.strokeStyle = cssv('--accent'); c.lineWidth = 2; c.beginPath(); c.arc(sx, sy, hs + 7, 0, Math.PI * 2); c.moveTo(sx - hs - 14, sy); c.lineTo(sx - hs - 8, sy); c.moveTo(sx + hs + 8, sy); c.lineTo(sx + hs + 14, sy); c.moveTo(sx, sy - hs - 14); c.lineTo(sx, sy - hs - 8); c.moveTo(sx, sy + hs + 8); c.lineTo(sx, sy + hs + 14); c.stroke(); }
+      if (o.ghost) o.ghost(c, this);
+    }
+    if (this.band) { const [a, b, x, y] = this.band; c.fillStyle = cssv('--accent-soft'); c.strokeStyle = cssv('--accent'); c.lineWidth = 1; c.fillRect(Math.min(a, x), Math.min(b, y), Math.abs(x - a), Math.abs(y - b)); c.strokeRect(Math.min(a, x) + .5, Math.min(b, y) + .5, Math.abs(x - a), Math.abs(y - b)); }
+    const ms = performance.now() - t0; if (d && d.n > 20000) perf('그리기', ms);
+  }
+  center(i) { const d = this.d; if (!d || i < 0) return; const [sx, sy] = this.w2s(d.x[i], d.y[i]); if (sx < 30 || sy < 30 || sx > this.W - 30 || sy > this.H - 30) { this.cx = d.x[i]; this.cy = d.y[i]; } }
+}
+function mapControls(box, m) {
+  const z = document.createElement('div'); z.className = 'mapzoom';
+  z.innerHTML = `<button class="icon-btn" title="확대">${IC.plus}</button><button class="icon-btn" title="축소">${IC.minus}</button><button class="icon-btn" title="전체 보기 (두 번 클릭)">${IC.fit}</button>`;
+  const [a, b, c] = z.children; a.onclick = () => m.zoom(1.5); b.onclick = () => m.zoom(1 / 1.5); c.onclick = () => { m.fit(); m.draw(); };
+  box.append(z);
+  const h = document.createElement('div'); h.className = 'maphint'; h.textContent = (m.o.onBox ? '끌어서 여러 개 선택' : '눌러서 선택') + ' · 휠 확대 · 오른쪽 끌기 이동'; box.append(h);
+}
+function miniMap(cv, w) {
+  const S = 120, dpr = window.devicePixelRatio || 1; cv.width = S * dpr; cv.height = S * dpr; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const s = S * .9 / (2 * WR); c.fillStyle = cssv('--wafer-fill'); c.beginPath(); c.arc(S / 2, S / 2, WR * s, 0, Math.PI * 2); c.fill(); c.strokeStyle = cssv('--wafer-edge'); c.lineWidth = .8; c.stroke();
+  if (!w.n) return;
+  const d = w.kind === 'gen' ? (w._mini || (w._mini = genDefects(w, 700))) : defectsOf(w);
+  for (let i = 0; i < d.n; i++) { c.fillStyle = ccol(d.cls[i]); c.fillRect(S / 2 + d.x[i] * s - 1, S / 2 - d.y[i] * s - 1, 2, 2); }
+}
+
+/* ========== 가상 스크롤 표 ========== */
+class VTable {
+  constructor(host, o) {
+    this.o = o; this.rowH = o.rowH || 28; this.n = 0; this.host = host;
+    host.classList.add('vt');
+    host.innerHTML = `<div class="vt-head"></div><div class="vt-body" tabindex="0"><div class="vt-spacer"></div><div class="vt-rows"></div></div>`;
+    this.head = host.firstChild; this.body = host.lastChild; this.sp = this.body.firstChild; this.rows = this.body.lastChild;
+    this.setCols(o.cols);
+    this.body.addEventListener('scroll', () => this.render());
+    new ResizeObserver(() => this.render()).observe(this.body);
+    this.rows.addEventListener('mousedown', e => { const r = e.target.closest('.vr'); if (r && o.onDown) o.onDown(+r.dataset.i, e, e.target.closest('[data-c]')); });
+    this.rows.addEventListener('mouseover', e => { const r = e.target.closest('.vr'); if (r && o.onEnter) o.onEnter(+r.dataset.i, e); });
+    this.rows.addEventListener('dblclick', e => { const r = e.target.closest('.vr'); if (r && o.onDbl) o.onDbl(+r.dataset.i, e); });
+    this.rows.addEventListener('contextmenu', e => { const r = e.target.closest('.vr'); if (r && o.onCtx) { e.preventDefault(); o.onCtx(+r.dataset.i, e); } });
+    this.body.addEventListener('mouseleave', () => o.onLeave && o.onLeave());
+    this.head.addEventListener('click', e => { const c = e.target.closest('[data-c]'); if (c && o.onHead) o.onHead(c.dataset.c, e); });
+  }
+  setCols(cols) { this.cols = cols; this.head.innerHTML = cols.map(c => `<div class="vh ${c.a || ''} ${c.grow ? 'grow' : ''} ${c.hcls || ''}" data-c="${c.k}" style="${c.grow ? 'min-width:' + c.w : 'width:' + c.w}px" title="${esc(c.title || c.label)}">${c.label}</div>`).join(''); this.render(); }
+  setCount(n) { this.n = n; this.sp.style.height = n * this.rowH + 'px'; this.render(); }
+  render() {
+    const top = this.body.scrollTop, h = this.body.clientHeight || 400, a = Math.max(0, Math.floor(top / this.rowH) - 4), b = Math.min(this.n, Math.ceil((top + h) / this.rowH) + 4);
+    let s = '';
+    for (let i = a; i < b; i++) { const r = this.o.row(i); s += `<div class="vr ${r.cls || ''}" data-i="${i}" style="top:${i * this.rowH}px;height:${this.rowH}px">` + (r.html != null ? r.html : this.cols.map((c, j) => `<div class="vc ${c.a || ''} ${c.grow ? 'grow' : ''} ${(r.ccls && r.ccls[j]) || ''}" data-c="${c.k}" style="${c.grow ? 'min-width:' + c.w : 'width:' + c.w}px">${r.cells[j]}</div>`).join('')) + '</div>'; }
+    this.rows.innerHTML = s;
+  }
+  scrollTo(i) { if (i < 0) return; const top = i * this.rowH, h = this.body.clientHeight; if (top < this.body.scrollTop) this.body.scrollTop = top - this.rowH; else if (top + this.rowH > this.body.scrollTop + h) this.body.scrollTop = top - h + this.rowH * 2; }
+}
+
+/* ========== 가로 막대 ========== */
+function renderBars(host, items, sel, onClick) {
+  items.sort((a, b) => b.count - a.count); const max = Math.max(1, ...items.map(i => i.count));
+  host.classList.toggle('f', sel.size > 0);
+  host.innerHTML = items.map(it => `<button class="bar ${sel.has(it.key) ? 'on' : ''}" data-k="${it.key}" aria-pressed="${sel.has(it.key)}" title="${esc(it.label)} ${fmt(it.count)}개 · 누르면 이것만, Shift+클릭 여러 개"><span class="nm"><span class="dot" style="background:${it.color}"></span>${esc(it.label)}</span><span class="tr"><i style="width:${it.count / max * 100}%;background:${it.color}"></i></span><span class="v">${fmt(it.count)}</span></button>`).join('');
+  host.onclick = e => { const b = e.target.closest('.bar'); if (b) onClick(+b.dataset.k, e); };
+}
+function toggleFilter(set, k, e) { if (e.shiftKey) { set.has(k) ? set.delete(k) : set.add(k); } else if (set.size === 1 && set.has(k)) set.clear(); else { set.clear(); set.add(k); } }
+</script>
+<script>
+'use strict';
+/* ========== 저장 (시안: 브라우저 안에만) ========== */
+const LS = { get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
+let SESS = LS.get('klarf-proto-sessions', null);
+if (!SESS) SESS = [
+  { sid: 's-seed1', name: '반복 5회 · 지난 점검', inputs: ['R1', 'R2', 'R3', 'R4', 'R5'], radius: 200, offsets: {}, cluster: 'big', excluded: [], updated: TODAY - 5 * DAY, summary: null },
+  { sid: 's-seed2', name: 'A1 · B2 설비 비교 · W05', inputs: ['R1', 'B5'], radius: 200, offsets: {}, cluster: 'big', excluded: [], updated: TODAY - 2 * DAY, summary: null },
+];
+let GROUPS = LS.get('klarf-proto-groups', []);
+const saveSess = () => LS.set('klarf-proto-sessions', SESS);
+const WS = { tabs: [], active: 'start', split: 'one', panes: ['start', null], focus: 0 };
+const SC = { sel: false, dsa: false, flick: false, review: false, closed: false, reopen: false };
+let tabSeq = 1;
+const tabById = id => id === 'start' ? START : WS.tabs.find(t => t.id === id);
+const activeTab = () => tabById(WS.active) || START;
+
+/* ========== 알림 ========== */
+function toast(msg, action, fn, ms = 6000) {
+  const t = document.createElement('div'); t.className = 'toast'; t.innerHTML = `<span>${esc(msg)}</span>` + (action ? `<button>${esc(action)}</button>` : '');
+  if (action) t.querySelector('button').onclick = () => { fn(); t.remove(); };
+  const box = $('#toasts'); while (box.children.length >= 2) box.firstChild.remove(); box.append(t); setTimeout(() => t.remove(), ms); $('#live').textContent = msg;
+}
+function renderScene() {
+  const st = [['sel', '반복 결과 끌어 선택'], ['dsa', '바로 비교'], ['flick', '흔들림만'], ['review', '결함 → 회차별 이미지'], ['reopen', '닫고 최근 분석에서 다시 열기']];
+  const first = st.findIndex(s => !SC[s[0]]);
+  $('#scene').innerHTML = '<span>30초 장면</span>' + st.map((s, i) => `<span class="st ${SC[s[0]] ? 'done' : i === first ? 'on' : ''}"><i>${SC[s[0]] ? '✓' : i + 1}</i>${s[1]}</span>`).join('');
+}
+function scene(k) { if (!SC[k]) { SC[k] = true; renderScene(); } }
+const pop = $('#pop');
+function openPop(anchor, html, setup, place) {
+  pop.innerHTML = html; pop.classList.add('show'); setup && setup(pop); const r = anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : anchor; const pw = pop.offsetWidth, ph = pop.offsetHeight;
+  let x = place === 'right' ? r.right - pw : r.left, y = r.bottom + 6; if (x + pw > innerWidth - 8) x = innerWidth - pw - 8; if (y + ph > innerHeight - 8) y = Math.max(8, r.top - ph - 6);
+  pop.style.left = Math.max(8, x) + 'px'; pop.style.top = y + 'px';
+}
+const closePop = () => pop.classList.remove('show');
+document.addEventListener('mousedown', e => { if (pop.classList.contains('show') && !pop.contains(e.target) && !e.target.closest('[data-pop]')) closePop(); });
+
+/* ========== 탭·작업 공간 ========== */
+function saveWS() {
+  LS.set('klarf-proto-ws', { split: WS.split, active: WS.active, panes: WS.panes, focus: WS.focus, tabs: WS.tabs.map(t => t.type === 'dsa' ? { type: 'dsa', id: t.id, name: t.name, sid: t.sid } : { type: 'review', id: t.id, name: t.name, inputs: t.inputs, run: t.run, layout: t.layout, dsaId: t.dsaId || null }) });
+  const s = $('#savestate'); s.innerHTML = '저장 중…'; clearTimeout(saveWS.t); saveWS.t = setTimeout(() => { s.innerHTML = IC.check + '작업 공간 저장됨 · 탭 ' + (WS.tabs.length + 1); }, 350);
+}
+function renderTabs() {
+  const all = [START, ...WS.tabs], tag = id => { if (WS.split === 'one') return ''; const p = WS.panes.indexOf(id); return p < 0 ? '' : `<span class="pane-tag" title="${p ? (WS.split === 'h' ? '오른쪽' : '아래') : (WS.split === 'h' ? '왼쪽' : '위')} 칸">${WS.split === 'h' ? (p ? '우' : '좌') : (p ? '하' : '상')}</span>`; };
+  $('#tabs').innerHTML = all.map(t => `<div class="tab" role="tab" data-id="${t.id}" aria-selected="${t.id === WS.active}" title="${esc(t.name)}${t.id === 'start' ? '' : ' · 두 번 눌러 이름 바꾸기'}">${tag(t.id)}${t.progress != null && t.progress < 1 ? `<span class="ring" style="--p:${t.progress}"></span>` : IC[t.type]}<span class="nm">${esc(t.name)}</span>${t.id === 'start' ? '' : `<button class="x" data-x="${t.id}" title="닫기 (분석은 최근 분석에 남습니다)">${IC.x}</button>`}</div>`).join('');
+}
+$('#tabs').addEventListener('mousedown', e => { const x = e.target.closest('[data-x]'); if (x) { e.stopPropagation(); return; } const t = e.target.closest('.tab'); if (!t) return; if (e.button === 1) { e.preventDefault(); if (t.dataset.id !== 'start') closeTab(t.dataset.id); return; } if (!e.target.closest('.nm-in')) showTab(t.dataset.id); });
+$('#tabs').addEventListener('click', e => { const x = e.target.closest('[data-x]'); if (x) closeTab(x.dataset.x); });
+$('#tabs').addEventListener('dblclick', e => { const t = e.target.closest('.tab'); if (t && t.dataset.id !== 'start') renameTab(t.dataset.id); });
+function renameTab(id) {
+  const t = tabById(id); if (!t || id === 'start') return; const nm = $(`.tab[data-id="${id}"] .nm`); if (!nm) return;
+  const inp = document.createElement('input'); inp.className = 'nm-in'; inp.value = t.name; nm.replaceWith(inp); inp.focus(); inp.select();
+  const done = ok => { if (ok && inp.value.trim()) { t.name = inp.value.trim(); if (t.type === 'dsa') saveSession(t); } renderTabs(); saveWS(); };
+  inp.addEventListener('keydown', e => { if (e.isComposing) return; if (e.key === 'Enter') done(true); if (e.key === 'Escape') done(false); e.stopPropagation(); });
+  inp.addEventListener('blur', () => done(true));
+}
+function showTab(id, pane) {
+  const p = pane != null ? pane : WS.split === 'one' ? 0 : WS.focus;
+  if (WS.active === id && WS.panes[p] === id && tabById(id) && tabById(id).el && tabById(id).el.isConnected) return;
+  if (WS.split !== 'one') { const other = 1 - p; if (WS.panes[other] === id) { WS.focus = other; WS.active = id; renderTabs(); renderPaneFocus(); saveWS(); return; } }
+  WS.panes[p] = id; WS.focus = p; WS.active = id; renderPanes(); renderTabs(); saveWS();
+}
+function setSplit(mode) {
+  if (mode === WS.split) return; const was = WS.split; WS.split = mode;
+  if (mode === 'one') { WS.panes = [WS.active, null]; WS.focus = 0; }
+  else if (was === 'one') { const other = [...WS.tabs].reverse().find(t => t.id !== WS.panes[0]); WS.panes[1] = other ? other.id : (WS.panes[0] === 'start' ? null : 'start'); }
+  $$('#splitSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === mode));
+  renderPanes(); renderTabs(); saveWS();
+}
+$('#splitSeg').onclick = e => { const b = e.target.closest('button'); if (b) setSplit(b.dataset.v); };
+function renderPaneFocus() { $$('#panes .pane').forEach((p, i) => p.classList.toggle('focus', i === WS.focus)); }
+function renderPanes() {
+  const host = $('#panes'); host.className = WS.split === 'one' ? '' : WS.split === 'v' ? 'split v' : 'split';
+  const n = WS.split === 'one' ? 1 : 2; host.innerHTML = '';
+  for (let p = 0; p < n; p++) {
+    const pane = document.createElement('div'); pane.className = 'pane'; pane.dataset.p = p; host.append(pane);
+    const t = tabById(WS.panes[p]);
+    if (!t) { pane.innerHTML = `<div class="pane-empty">이 칸은 비어 있습니다<br>위의 탭을 누르면 여기에 열립니다</div>`; continue; }
+    if (!t.el) t.el = t.type === 'dsa' ? buildDSA(t) : t.type === 'review' ? buildReview(t) : buildStart();
+    pane.append(t.el); t.onShow && t.onShow();
+    pane.addEventListener('mousedown', () => { if (WS.focus !== p || WS.active !== WS.panes[p]) { WS.focus = p; WS.active = WS.panes[p]; renderTabs(); renderPaneFocus(); } }, true);
+  }
+  renderPaneFocus();
+}
+function addTab(t, opts = {}) { t.id = t.id || 't' + tabSeq++; WS.tabs.push(t); if (!opts.background) showTab(t.id, opts.pane); else { renderTabs(); saveWS(); } return t; }
+function closeTab(id) {
+  const t = tabById(id); if (!t || id === 'start') return;
+  if (t.type === 'dsa') { saveSession(t, true); WS.tabs.filter(r => r.dsaId === id).forEach(r => removeTab(r.id)); SC.closed = true; }
+  removeTab(id);
+  if (t.type === 'dsa') toast(`'${t.name}'은 최근 분석에 남아 있습니다`, '다시 열기', () => openSession(t.sid));
+  else toast(`'${t.name}' 탭을 닫았습니다`, '되돌리기', () => { t.el = null; addTab(t); });
+}
+function removeTab(id) {
+  const i = WS.tabs.findIndex(t => t.id === id); if (i < 0) return; WS.tabs.splice(i, 1);
+  for (let p = 0; p < 2; p++) if (WS.panes[p] === id) { const other = WS.panes[1 - p]; const cand = [...WS.tabs].reverse().find(t => t.id !== other); WS.panes[p] = cand ? cand.id : (other === 'start' ? null : 'start'); }
+  if (WS.split !== 'one' && !WS.panes[1]) setSplitSilently('one');
+  if (WS.active === id) WS.active = WS.panes[WS.focus] || 'start';
+  renderPanes(); renderTabs(); saveWS(); if (START.el) renderSide();
+}
+function setSplitSilently(m) { WS.split = m; if (m === 'one') { WS.panes = [WS.panes[0] || 'start', null]; WS.focus = 0; } $$('#splitSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === m)); }
+
+/* ========== 시작 화면 ========== */
+WAFERS.sort((a, b) => b.t - a.t || a.lot.localeCompare(b.lot) || a.wafer.localeCompare(b.wafer));
+const START = { id: 'start', type: 'start', name: '시작', el: null };
+const ST = { period: '1w', range: null, view: 'table', group: false, q: '', sel: [], anchor: -1, dragging: false, indexed: 0, rows: [], folder: 'D:\\검사결과\\M1 라인' };
+const FOLDERS = ['D:\\검사결과\\M1 라인', 'D:\\검사결과\\반복평가_12월', '\\\\공유\\검사팀\\DSA 원본'];
+const inPeriod = w => ST.period === 'today' ? w.t >= day0(TODAY) : ST.period === '1w' ? w.t >= day0(TODAY) - 6 * DAY : ST.period === '1m' ? w.t >= day0(TODAY) - 29 * DAY : ST.period === 'custom' ? w.t >= ST.range[0] && w.t < ST.range[1] + DAY : true;
+function filteredWafers() { const q = ST.q.trim().toLowerCase(); return WAFERS.slice(0, ST.indexed).filter(w => inPeriod(w) && (!q || (w.lot + ' ' + w.wafer + ' ' + w.tool + ' ' + w.recipe + ' ' + w.step + ' ' + w.file + ' ' + (w.tag || '')).toLowerCase().includes(q))); }
+function buildRows() {
+  const ws = filteredWafers(); const rows = [];
+  if (!ST.group) ws.forEach(w => rows.push({ w })); else { const by = new Map(); ws.forEach(w => { if (!by.has(w.lot)) by.set(w.lot, []); by.get(w.lot).push(w); }); by.forEach((list, lot) => { rows.push({ g: lot, list }); list.forEach(w => rows.push({ w })); }); }
+  ST.rows = rows; return ws;
+}
+function buildStart() {
+  const el = document.createElement('div'); el.className = 'view';
+  el.innerHTML = `<div class="start"><aside class="side" data-r="side"></aside><section class="start-main">
+    <div class="toolbar">
+      <div class="seg" data-r="period" aria-label="기간"></div>
+      <button class="icon-btn" data-r="calbtn" data-pop title="달력으로 기간 고르기">${IC.cal}</button>
+      <span class="sep"></span>
+      <div class="seg" data-r="viewseg"><button data-v="table">표</button><button data-v="map">맵 대시보드</button></div>
+      <button class="chip" data-r="group">로트로 묶기</button>
+      <input class="input" data-r="q" placeholder="로트·웨이퍼·설비 찾기" style="width:180px">
+      <span class="sp"></span>
+      <span class="statusline" data-r="status"></span>
+    </div>
+    <div data-r="body" style="flex:1;min-height:0;display:flex;flex-direction:column;position:relative"></div>
+    <div class="actionbar" data-r="ab"></div>
+  </section></div>`;
+  const R = k => el.querySelector(`[data-r="${k}"]`);
+  START.R = R;
+  R('viewseg').onclick = e => { const b = e.target.closest('button'); if (b) { ST.view = b.dataset.v; renderStartBody(); } };
+  R('group').onclick = () => { ST.group = !ST.group; renderStartBody(); };
+  R('q').addEventListener('input', () => { ST.q = R('q').value; renderStartBody(); });
+  R('period').onclick = e => { const b = e.target.closest('button'); if (b) { ST.period = b.dataset.v; renderStartBody(); } };
+  R('calbtn').onclick = e => openCalendar(e.currentTarget);
+  // 표
+  const tbody = document.createElement('div'); tbody.style.cssText = 'flex:1;min-height:0;display:flex'; START.tableHost = tbody;
+  START.vt = new VTable(tbody, {
+    rowH: 30,
+    cols: [{ k: 'ck', label: '', w: 40, a: 'c' }, { k: 't', label: '검사 시각', w: 92 }, { k: 'lot', label: '로트', w: 200, grow: true }, { k: 'wafer', label: '웨이퍼', w: 62 }, { k: 'tool', label: '설비', w: 76 }, { k: 'recipe', label: '레시피', w: 104 }, { k: 'step', label: '스텝', w: 104 }, { k: 'n', label: '결함', w: 76, a: 'r' }, { k: 'file', label: '파일', w: 236 }, { k: 'st', label: '상태', w: 74 }],
+    row: i => startRow(i),
+    onDown: (i, e, cell) => startDown(i, e, cell), onEnter: i => { if (ST.dragging) rangeSel(ST.anchor, i); }, onDbl: i => { const r = ST.rows[i]; if (r && r.w) openReviews([r.w.id]); },
+  });
+  window.addEventListener('mouseup', () => { ST.dragging = false; });
+  renderSide(); renderStartBody(); return el;
+}
+function startRow(i) {
+  const r = ST.rows[i];
+  if (r.g) { const all = r.list.every(w => ST.sel.includes(w.id)); return { cls: 'ghead' + (all ? ' sel' : ''), html: `<div class="vc c" style="width:40px"><span class="ck">${all ? '✓' : ''}</span></div><div class="vc grow">${esc(r.g)} <span class="subtle">· 웨이퍼 ${r.list.length} · ${[...new Set(r.list.map(w => w.tool))].join(', ')} · ${whenStr(r.list[0].t)}</span></div>` }; }
+  const w = r.w, o = ST.sel.indexOf(w.id);
+  return {
+    cls: o >= 0 ? 'sel' : '', cells: [
+      `<span class="ck">${o >= 0 ? o + 1 : ''}</span>`, `<span class="num">${whenStr(w.t)}</span>`,
+      `<span style="overflow:hidden;text-overflow:ellipsis">${esc(w.lot)}</span>${w.tag ? `<span class="badge ${w.kind === 'rep' ? 'info' : 'mute'}">${esc(w.tag)}</span>` : ''}`,
+      esc(w.wafer), esc(w.tool.replace('INSP-', '')), esc(w.recipe), `<span class="muted">${esc(w.step)}</span>`, `<span class="${w.n ? '' : 'subtle'}">${fmt(w.n)}</span>`,
+      `<span class="ext">.${w.ext}</span><span class="mono" style="overflow:hidden;text-overflow:ellipsis">${esc(w.file)}</span>${w.fileW > 1 ? `<span class="rec" title="한 파일에 웨이퍼 ${w.fileW}장">×${w.fileW}</span>` : ''}`,
+      w.warn.length ? `<span class="badge warn" style="cursor:pointer" title="검증 리포트 보기">경고 ${w.warn.length}</span>` : `<span class="subtle">v${w.ver}</span>`],
+  };
+}
+function startDown(i, e, cell) {
+  const r = ST.rows[i]; if (!r) return;
+  if (cell && cell.dataset.c === 'st' && r.w && r.w.warn.length) { showReport(cell, r.w); return; }
+  if (r.g) { const all = r.list.every(w => ST.sel.includes(w.id)); if (all) ST.sel = ST.sel.filter(id => !r.list.some(w => w.id === id)); else r.list.forEach(w => { if (!ST.sel.includes(w.id)) ST.sel.push(w.id); }); afterSel(); return; }
+  const id = r.w.id;
+  if (e.shiftKey && ST.anchor >= 0) { rangeSel(ST.anchor, i); return; }
+  if (e.ctrlKey || e.metaKey) { const k = ST.sel.indexOf(id); k >= 0 ? ST.sel.splice(k, 1) : ST.sel.push(id); ST.anchor = i; afterSel(); return; }
+  ST.sel = [id]; ST.anchor = i; ST.dragging = true; afterSel();
+}
+function rangeSel(a, b) { const step = b >= a ? 1 : -1, out = []; for (let i = a; ; i += step) { const r = ST.rows[i]; if (r && r.w) out.push(r.w.id); if (i === b) break; } ST.sel = out; afterSel(); }
+function afterSel() {
+  if (ST.view === 'table') START.vt.render(); else $$('.mcard', START.el).forEach(c => { const o = ST.sel.indexOf(c.dataset.id); c.classList.toggle('sel', o >= 0); const b = c.querySelector('.ord'); if (o >= 0) { if (!b) c.insertAdjacentHTML('afterbegin', `<span class="ord">${o + 1}</span>`); else b.textContent = o + 1; } else if (b) b.remove(); });
+  renderActionBar(); if (ST.sel.filter(id => WMAP.get(id).kind === 'rep').length >= 3) scene('sel');
+}
+function renderActionBar() {
+  const ab = START.R('ab'), n = ST.sel.length; ab.classList.toggle('show', n > 0); if (!n) return;
+  const dsaOpen = WS.tabs.filter(t => t.type === 'dsa');
+  ab.innerHTML = `<span class="cnt">${n}개 선택</span><span class="muted" style="font-size:12px;margin-right:6px">선택 순서대로 열립니다</span>
+    <button class="btn primary" data-a="rv">리뷰 열기 <kbd>Enter</kbd></button>
+    <button class="btn" data-a="send" ${dsaOpen.length ? '' : 'title="열린 비교가 없으면 새로 만듭니다"'}>${dsaOpen.length ? `'${esc(dsaOpen[dsaOpen.length - 1].name.slice(0, 14))}'에 보내기` : '비교로 보내기'}</button>
+    <button class="btn" data-a="dsa" ${n < 2 ? 'disabled' : ''}>바로 비교 <kbd>D</kbd></button>
+    <span class="sep"></span><button class="btn ghost" data-a="grp">묶음으로 저장</button><button class="icon-btn" data-a="clr" title="선택 해제 (Esc)">${IC.x}</button>`;
+  ab.onclick = e => { const b = e.target.closest('[data-a]'); if (!b) return; ({ rv: () => openReviews(ST.sel), dsa: () => quickCompare(ST.sel), send: () => sendToCompare(ST.sel), grp: saveGroup, clr: () => { ST.sel = []; afterSel(); } })[b.dataset.a](); };
+}
+function renderStartBody() {
+  if (!START.el) return; const t0 = performance.now(), R = START.R, ws = buildRows();
+  const cnt = p => WAFERS.slice(0, ST.indexed).filter(w => p === 'today' ? w.t >= day0(TODAY) : p === '1w' ? w.t >= day0(TODAY) - 6 * DAY : p === '1m' ? w.t >= day0(TODAY) - 29 * DAY : true).length;
+  R('period').innerHTML = [['today', '오늘'], ['1w', '1주'], ['1m', '1달'], ['all', '전체']].map(([v, l]) => `<button data-v="${v}" aria-pressed="${ST.period === v}">${l} <span class="subtle num">${cnt(v)}</span></button>`).join('') + (ST.period === 'custom' ? `<button data-v="custom" aria-pressed="true">${md(ST.range[0])}~${md(ST.range[1])}</button>` : '');
+  $$('button', R('viewseg')).forEach(b => b.setAttribute('aria-pressed', b.dataset.v === ST.view));
+  R('group').setAttribute('aria-pressed', ST.group);
+  const body = R('body'); const oldWrap = body.querySelector('.grid-wrap'); if (oldWrap && oldWrap._cleanup) oldWrap._cleanup(); body.innerHTML = '';
+  if (!ws.length && ST.indexed >= WAFERS.length) {
+    body.innerHTML = `<div class="empty-state"><div><b>이 기간에 KLARF가 없습니다</b>${ST.q ? `'${esc(ST.q)}'와 맞는 웨이퍼가 없습니다.` : '기간을 넓히거나 다른 폴더를 고르세요.'}<div class="row"><button class="btn" data-a="wide">기간을 '전체'로</button><button class="btn ghost" data-a="folder">폴더 바꾸기</button></div></div></div>`;
+    body.querySelector('[data-a="wide"]').onclick = () => { ST.period = 'all'; ST.q = ''; R('q').value = ''; renderStartBody(); };
+    body.querySelector('[data-a="folder"]').onclick = e => openFolders(e.currentTarget);
+  } else if (ST.view === 'table') { body.append(START.tableHost); START.vt.setCount(ST.rows.length); }
+  else renderMapGrid(body);
+  const pr = ST.indexed / WAFERS.length;
+  R('status').innerHTML = pr < 1 ? `<span class="prog"><i style="width:${pr * 100}%"></i></span>색인 중 <span class="num">${ST.indexed}/${WAFERS.length}</span> · 최신부터` : `<span class="num">${fmt(ws.length)}</span>개 웨이퍼 · 파일 ${new Set(ws.map(w => w.file)).size} · <span title="경로·크기·수정시각이 같아 다시 읽지 않은 파일">캐시 ${ST.cached}</span> · ${ST.indexMs}`;
+  renderActionBar();
+  perf('목록', performance.now() - t0);
+}
+function renderMapGrid(body) {
+  const wrap = document.createElement('div'); wrap.className = 'grid-wrap'; wrap.innerHTML = '<div class="mgrid"></div><div class="band"></div>'; body.append(wrap);
+  const grid = wrap.firstChild, band = wrap.lastChild;
+  grid.innerHTML = ST.rows.map(r => r.g ? `<div class="mgroup">${esc(r.g)} · ${r.list.length}장</div>` : (() => { const w = r.w, o = ST.sel.indexOf(w.id); return `<div class="mcard ${o >= 0 ? 'sel' : ''}" data-id="${w.id}" title="${esc(w.file)} · 두 번 눌러 리뷰">${o >= 0 ? `<span class="ord">${o + 1}</span>` : ''}<canvas></canvas><div class="l1">${esc(w.lot)} · ${esc(w.wafer)}</div><div class="l2"><span>${whenStr(w.t)}</span><span class="sp"></span><span>${fmt(w.n)}</span></div></div>`; })()).join('');
+  const io = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting && !en.target.dataset.drawn) { en.target.dataset.drawn = 1; miniMap(en.target.querySelector('canvas'), WMAP.get(en.target.dataset.id)); } }), { root: wrap });
+  $$('.mcard', grid).forEach(c => io.observe(c));
+  START.redrawMini = () => $$('.mcard', grid).forEach(c => { if (c.dataset.drawn) miniMap(c.querySelector('canvas'), WMAP.get(c.dataset.id)); });
+  let down = null;
+  wrap.addEventListener('mousedown', e => { if (e.button !== 0) return; const r = wrap.getBoundingClientRect(); down = { x: e.clientX - r.left + wrap.scrollLeft, y: e.clientY - r.top + wrap.scrollTop, card: e.target.closest('.mcard'), e, base: (e.ctrlKey || e.metaKey) ? ST.sel.slice() : [] }; e.preventDefault(); });
+  wrap.addEventListener('dblclick', e => { const c = e.target.closest('.mcard'); if (c) openReviews([c.dataset.id]); });
+  const mv = e => {
+    if (!down) return; const r = wrap.getBoundingClientRect(), x = e.clientX - r.left + wrap.scrollLeft, y = e.clientY - r.top + wrap.scrollTop;
+    if (Math.abs(x - down.x) < 5 && Math.abs(y - down.y) < 5 && !down.moved) return; down.moved = true;
+    const x1 = Math.min(x, down.x), y1 = Math.min(y, down.y), x2 = Math.max(x, down.x), y2 = Math.max(y, down.y);
+    Object.assign(band.style, { display: 'block', left: x1 + 'px', top: y1 + 'px', width: x2 - x1 + 'px', height: y2 - y1 + 'px' });
+    const hit = $$('.mcard', grid).filter(c => { const cx = c.offsetLeft, cy = c.offsetTop; return cx < x2 && cx + c.offsetWidth > x1 && cy < y2 && cy + c.offsetHeight > y1; }).map(c => c.dataset.id);
+    ST.sel = [...down.base, ...hit.filter(id => !down.base.includes(id))]; afterSel();
+  };
+  const up = () => {
+    if (!down) return; band.style.display = 'none';
+    if (!down.moved && down.card) { const id = down.card.dataset.id, e = down.e; if (e.ctrlKey || e.metaKey) { const k = ST.sel.indexOf(id); k >= 0 ? ST.sel.splice(k, 1) : ST.sel.push(id); } else ST.sel = [id]; afterSel(); }
+    else if (!down.moved) { ST.sel = []; afterSel(); }
+    down = null;
+  };
+  window.addEventListener('mousemove', mv); window.addEventListener('mouseup', up);
+  wrap._cleanup = () => { window.removeEventListener('mousemove', mv); window.removeEventListener('mouseup', up); };
+}
+function renderSide() {
+  const side = START.R('side');
+  const sess = SESS.slice().sort((a, b) => b.updated - a.updated);
+  side.innerHTML = `<h3>폴더</h3><button class="folder" data-a="folder" data-pop title="${esc(ST.folder)}">${IC.folder}<span class="p">${esc(ST.folder)}</span></button>
+    <div class="empty" style="margin-top:6px">하위 폴더까지 자동으로 읽습니다</div>
+    <h3>최근 분석 <span class="subtle num">${sess.length}</span></h3>
+    ${sess.map(s => { const open = WS.tabs.some(t => t.sid === s.sid); return `<button class="sitem ${s.sid === renderSide.flash ? 'new' : ''}" data-sid="${s.sid}"><span class="t">${IC.dsa.replace('class="i kind"', 'class="i"')}<span>${esc(s.name)}</span>${open ? '<span class="badge info">열림</span>' : ''}</span><span class="d">${s.inputs.length}개 입력${s.summary ? ' · 검출력 ' + pct(s.summary.cap) + ' · 가성률 ' + pct(s.summary.nuis) : ''}</span><span class="d">${whenStr(s.updated)} · ${esc(s.path || '분석 폴더')}</span><span class="act icon-btn sm" data-chip="${s.sid}" data-pop title="플래너에 붙일 참조 칩">${IC.link}</span></button>`; }).join('') || '<div class="empty">비교를 열면 여기에 남습니다</div>'}
+    <h3>묶음 <span class="subtle num">${GROUPS.length}</span></h3>
+    ${GROUPS.map((g, i) => `<button class="sitem" data-g="${i}"><span class="t"><span>${esc(g.name)}</span></span><span class="d">웨이퍼 ${g.ids.length}장</span></button>`).join('') || '<div class="empty">웨이퍼를 고른 뒤 \'묶음으로 저장\'</div>'}
+    <h3>작업 공간</h3><div class="sitem" style="cursor:default"><span class="t"><span>기본 작업 공간</span></span><span class="d">탭 ${WS.tabs.length + 1}개 · ${WS.split === 'one' ? '한 칸' : WS.split === 'h' ? '좌우' : '상하'} · 자동 저장</span></div>`;
+  renderSide.flash = null;
+  side.onclick = e => {
+    const c = e.target.closest('[data-chip]'); if (c) { e.stopPropagation(); showChip(c, SESS.find(s => s.sid === c.dataset.chip)); return; }
+    const f = e.target.closest('[data-a="folder"]'); if (f) { openFolders(f); return; }
+    const s = e.target.closest('[data-sid]'); if (s) { openSession(s.dataset.sid); return; }
+    const g = e.target.closest('[data-g]'); if (g) { ST.sel = GROUPS[+g.dataset.g].ids.slice(); afterSel(); toast(`묶음 '${GROUPS[+g.dataset.g].name}'을 선택했습니다`); }
+  };
+}
+function saveGroup() { const name = '묶음 ' + (GROUPS.length + 1) + ' · ' + WMAP.get(ST.sel[0]).lot; GROUPS.push({ name, ids: ST.sel.slice() }); LS.set('klarf-proto-groups', GROUPS); renderSide(); toast(`'${name}'으로 저장했습니다`, '되돌리기', () => { GROUPS.pop(); LS.set('klarf-proto-groups', GROUPS); renderSide(); }); }
+function showReport(anchor, w) {
+  openPop(anchor, `<div class="report"><b>${esc(w.file)}</b><br>버전 ${w.ver} · 웨이퍼 ${w.fileW}장 · 프로필: 자동 감지 → ${esc(w.tool)}<br><span class="ok">읽음: 웨이퍼 ${w.wafer} 결함 ${fmt(w.n)}개</span><br>${w.warn.map(x => `<span class="w">경고:</span> ${esc(x)}`).join('<br>')}<br><span class="muted">할 수 있는 일: 설비 프로필에 필드 이름 추가 · 이 파일 구조를 합성 변종으로 테스트에 추가</span></div>`);
+}
+function openFolders(anchor) {
+  openPop(anchor, FOLDERS.map(f => `<button class="mi" data-f="${esc(f)}">${IC.folder}${esc(f)}${f === ST.folder ? '<span class="g">지금</span>' : ''}</button>`).join('') + `<div class="msep"></div><button class="mi" aria-disabled="true" title="설비 버전은 Windows 폴더 고르기 창을 씁니다">다른 폴더 고르기…<span class="g">본 앱에서</span></button>`, p => {
+    p.onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; closePop(); if (b.dataset.f === ST.folder) return; ST.folder = b.dataset.f; renderSide(); toast('이 폴더를 다음 실행의 기본 경로로 기억합니다'); runIndex(); };
+  });
+}
+function openCalendar(anchor) {
+  let mon = new Date(TODAY); mon.setDate(1); let a = ST.range ? ST.range[0] : null, b = ST.range ? ST.range[1] : null;
+  const has = new Set(WAFERS.map(w => day0(w.t)));
+  const draw = p => {
+    const y = mon.getFullYear(), m = mon.getMonth(), first = new Date(y, m, 1), start = first.getTime() - ((first.getDay() + 6) % 7) * DAY;
+    let cells = ''; for (let i = 0; i < 42; i++) { const t = day0(start + i * DAY + 3600000), d = new Date(t), cls = [d.getMonth() !== m ? 'out' : '', has.has(t) ? 'has' : '', (a && t === a) || (b && t === b) ? 'end' : '', a && b && t > a && t < b ? 'in' : ''].join(' '); cells += `<button class="${cls}" data-t="${t}">${d.getDate()}</button>`; }
+    p.innerHTML = `<div class="cal"><div class="hd"><button class="icon-btn sm" data-m="-1">‹</button><span>${y}년 ${m + 1}월</span><button class="icon-btn sm" data-m="1">›</button></div><div class="g7">${['월', '화', '수', '목', '금', '토', '일'].map(x => `<span>${x}</span>`).join('')}${cells}</div><div class="ft"><span class="muted" style="font-size:11px;align-self:center">${a ? md(a) + (b ? ' ~ ' + md(b) : ' ~ 끝 날짜를 누르세요') : '시작 날짜를 누르세요'}</span></div></div>`;
+  };
+  openPop(anchor, '', p => {
+    draw(p);
+    p.onclick = e => {
+      const m = e.target.closest('[data-m]'); if (m) { mon.setMonth(mon.getMonth() + +m.dataset.m); draw(p); return; }
+      const d = e.target.closest('[data-t]'); if (!d) return; const t = +d.dataset.t;
+      if (!a || b) { a = t; b = null; draw(p); } else { b = Math.max(a, t); a = Math.min(a, t); ST.period = 'custom'; ST.range = [a, b]; draw(p); renderStartBody(); setTimeout(closePop, 250); }
+    };
+  });
+}
+function runIndex() {
+  const t0 = performance.now(); ST.indexed = 0; let last = 0;
+  const step = ts => { if (!last) last = ts; ST.indexed = Math.min(WAFERS.length, ST.indexed + Math.max(8, Math.round((ts - last) / 16 * 22))); last = ts; renderStartBody(); if (ST.indexed < WAFERS.length) requestAnimationFrame(step); else { ST.cached = WAFERS.length - 35; ST.indexMs = ((performance.now() - t0) / 1000).toFixed(1) + '초'; renderStartBody(); } };
+  requestAnimationFrame(step);
+}
+
+/* ========== 열기 흐름 ========== */
+function openReviews(ids) {
+  if (!ids.length) return; let firstTab = null;
+  ids.forEach((id, k) => {
+    const w = WMAP.get(id);
+    const t = { type: 'review', name: w.lot + ' · ' + w.wafer + (w.kind === 'rep' ? ' · R' + String(w.run + 1).padStart(2, '0') : ''), inputs: [id], run: 0, layout: 'map', progress: k === 0 ? 1 : 0 };
+    addTab(t, { background: k > 0 }); if (k === 0) firstTab = t;
+    if (k > 0) loadInBackground(t, k);
+  });
+  if (ids.length > 1) toast(`첫 웨이퍼를 열었습니다. 나머지 ${ids.length - 1}장은 뒤에서 불러오는 중입니다`);
+}
+function loadInBackground(t, k) {
+  const dur = 500 + k * 380, t0 = performance.now();
+  const tick = () => { t.progress = Math.min(1, (performance.now() - t0) / dur); const ring = $(`.tab[data-id="${t.id}"] .ring`); if (ring) ring.style.setProperty('--p', t.progress); if (t.progress < 1) requestAnimationFrame(tick); else { defectsOf(WMAP.get(t.inputs[0])); renderTabs(); if (t.el && t.onLoaded) t.onLoaded(); } };
+  requestAnimationFrame(tick);
+}
+function quickCompare(ids) {
+  if (ids.length < 2) { toast('비교하려면 웨이퍼를 2장 이상 고르세요'); return; }
+  const t = newDSA(ids); addTab(t); scene('dsa');
+}
+function sendToCompare(ids) {
+  const ds = WS.tabs.filter(t => t.type === 'dsa'); if (!ds.length) { quickCompare(ids); return; }
+  const t = ds[ds.length - 1], add = ids.filter(id => !t.inputs.includes(id)); t.inputs.push(...add); dsaCompute(t); saveSession(t); if (t.el) t.render(); toast(`'${t.name}'에 ${add.length}장을 보냈습니다`, '보기', () => showTab(t.id));
+}
+function autoName(ids) {
+  const ws = ids.map(id => WMAP.get(id)); const same = ws.every(w => w.lot === ws[0].lot && w.wafer === ws[0].wafer);
+  if (ws.every(w => w.kind === 'rep')) return `반복 ${ws.length}회 · ${ws[0].lot} ${ws[0].wafer}`;
+  const tools = [...new Set(ws.map(w => w.tool.replace('INSP-', '')))].join(' · ');
+  return same ? `${tools} 비교 · ${ws[0].wafer}` : `${tools} 비교 · ${ws.length}장`;
+}
+function sessionOf(t) { return SESS.find(s => s.sid === t.sid); }
+function saveSession(t, flash) {
+  let s = sessionOf(t); if (!s) { s = { sid: t.sid }; SESS.push(s); }
+  Object.assign(s, { name: t.name, inputs: t.inputs.slice(), radius: t.radius, offsets: JSON.parse(JSON.stringify(t.offsets)), cluster: t.cluster, excluded: [...t.excluded], updated: TODAY + 60000 * (saveSession.seq = (saveSession.seq || 0) + 1), path: '분석\\' + t.name.replace(/[\\/:*?"<>|]/g, '_') + '.klarfsession.json' });
+  if (t.res) s.summary = { cap: mean(t.res.per.map(p => p.cap)), nuis: mean(t.res.per.map(p => p.nuis)), n: t.res.n, K: t.res.K };
+  saveSess(); if (flash) renderSide.flash = t.sid; if (START.el) renderSide();
+}
+const mean = a => { const v = a.filter(isFinite); return v.length ? v.reduce((p, q) => p + q, 0) / v.length : NaN; };
+function openSession(sid) {
+  const open = WS.tabs.find(t => t.sid === sid); if (open) { showTab(open.id); return; }
+  const s = SESS.find(x => x.sid === sid); if (!s) return;
+  const missing = s.inputs.filter(id => !WMAP.has(id)); if (missing.length) { toast(`원본 ${missing.length}개를 찾지 못했습니다. 다시 연결이 필요합니다`); return; }
+  const t = newDSA(s.inputs, s.name, s); addTab(t); if (SC.closed) scene('reopen');
+}
+function showChip(anchor, s) {
+  if (!s) return; const sum = s.summary;
+  const chip = { 도구: 'klarf', 세션: s.path || ('분석\\' + s.name + '.klarfsession.json'), 제목: s.name, 요약: sum ? { 검출력: pct(sum.cap), 가성률: pct(sum.nuis), 마스터: sum.n, 입력: sum.K } : null };
+  openPop(anchor, `<div class="chipcard"><div class="muted" style="margin-bottom:6px">플래너 노트에는 이 칩만 들어갑니다. 결함 데이터는 넣지 않습니다.</div><span class="lchip">${IC.link}${esc(s.name)}${sum ? ' · 검출력 ' + pct(sum.cap) : ''}</span><pre>${esc(JSON.stringify(chip, null, 2))}</pre></div><button class="mi" data-a="copy">칩 복사<span class="g">플래너에 붙여넣기</span></button>`, p => {
+    p.querySelector('[data-a="copy"]').onclick = () => { const txt = JSON.stringify(chip); (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => toast('참조 칩을 복사했습니다'), () => toast('이 화면에서는 복사가 막혀 있습니다. 본 앱에서는 바로 복사됩니다')); closePop(); };
+  }, 'right');
+}
+</script>
+<script>
+'use strict';
+/* ========== 비교 (DSA) ========== */
+const presetKey = w => w.tool.replace('INSP-', '') + ' · ' + w.recipe;
+const runLabel = (id) => { const w = WMAP.get(id); return w.kind === 'rep' ? 'R' + String(w.run + 1).padStart(2, '0') : w.tool.replace('INSP-', ''); };
+const mId = m => 'M' + String(m + 1).padStart(4, '0');
+function newDSA(ids, name, s, id) {
+  const t = { id, type: 'dsa', name: name || autoName(ids), sid: s ? s.sid : 's' + (Date.now() % 1e8).toString(36) + tabSeq, inputs: ids.slice(), radius: s ? s.radius : 200, offsets: s ? JSON.parse(JSON.stringify(s.offsets || {})) : {}, cluster: s ? s.cluster || 'big' : 'big', excluded: new Set(s ? s.excluded || [] : []), filter: 'all', doiOnly: false, clsFilt: new Set(), selM: -1, runSel: -1, hoverM: -1, adj: null, dismissed: new Set(), sort: 'id' };
+  dsaCompute(t); if (!s) saveSession(t, true); else saveSession(t); return t;
+}
+function dsaCompute(t) {
+  const prev = t.selM >= 0 && t.md ? [t.md.x[t.selM], t.md.y[t.selM]] : null;
+  t.used = t.inputs.filter(id => !t.excluded.has(presetKey(WMAP.get(id))));
+  const r = t.res = buildMasters(t.used, t.radius, t.offsets), M = r.M;
+  t.md = { n: r.n, x: Float32Array.from(M.x), y: Float32Array.from(M.y), cls: Uint8Array.from(M.cls), size: Float32Array.from(M.size), origin: defectsOf(WMAP.get(t.used[0])).origin };
+  t.mismatch = null;
+  r.per.forEach((p, k) => { const id = t.used[k]; if (k && !t.mismatch && p.matchRate < .5 && !t.dismissed.has(id) && t.adj !== id) { const e = estimateOffset(t.used[0], id), o0 = t.offsets[t.used[0]] || { dx: 0, dy: 0 }; t.mismatch = { id, rate: p.matchRate, est: { dx: e.dx + o0.dx, dy: e.dy + o0.dy } }; } });
+  t.selM = -1;
+  if (prev) { let best = -1, bd = 300 * 300; for (let m = 0; m < r.n; m++) { const ex = M.x[m] - prev[0], ey = M.y[m] - prev[1], dd = ex * ex + ey * ey; if (dd < bd) { bd = dd; best = m; } } t.selM = best; }
+  if (t.runSel >= r.K) t.runSel = -1;
+  dsaList(t);
+  const rv = linkedReview(t); if (rv) { rv.inputs = t.used.slice(); rv.run = Math.min(rv.run, r.K - 1); rv.focusMaster = t.selM; if (rv.map) { rvLoadRun(rv); rvLinkMaster(rv, t.selM, 'dsa'); rvHeader(rv); } }
+}
+function dsaList(t) {
+  const r = t.res, K = r.K, L = [];
+  for (let m = 0; m < r.n; m++) {
+    const c = r.cnt[m];
+    if (t.filter === 'flick' && !r.flick(m)) continue; if (t.filter === 'always' && c !== K) continue; if (t.filter === 'once' && c !== 1) continue;
+    if (t.doiOnly && ctype(r.M.cls[m]) !== 'DOI') continue; if (t.clsFilt.size && !t.clsFilt.has(r.M.cls[m])) continue;
+    L.push(m);
+  }
+  if (t.sort === 'cnt') L.sort((a, b) => r.cnt[a] - r.cnt[b] || a - b);
+  t.list = L; t.rowOf = new Int32Array(r.n).fill(-1); L.forEach((m, i) => t.rowOf[m] = i);
+}
+const linkedReview = t => WS.tabs.find(r => r.type === 'review' && r.dsaId === t.id);
+const linkedDSA = rv => rv.dsaId ? WS.tabs.find(t => t.id === rv.dsaId && t.type === 'dsa') : null;
+function buildDSA(t) {
+  const el = document.createElement('div'); el.className = 'view'; el.style.position = 'relative';
+  el.innerHTML = `<div class="dsa-top" data-r="top"></div><div class="dsa-top" data-r="crit" style="padding-top:6px"></div><div data-r="banner"></div><div class="kpis" data-r="kpis"></div>
+  <div class="dsa-grid">
+    <div class="dsa-left"><div class="mapcol"><div class="ph"><span class="t">마스터 맵</span><span class="num muted" data-r="mapn"></span><span class="sp"></span><span class="legend hide-narrow"><span><span class="dot" style="border:1.5px solid var(--flick);width:9px;height:9px"></span> 흔들림</span></span></div><div class="mapbox" data-r="map"></div></div>
+      <div class="barcol"><div class="ph">클래스 · 마스터 기준<span class="sp"></span><button class="btn ghost" data-r="clsclr" style="height:22px">필터 해제</button></div><div class="bars" data-r="bars"></div></div></div>
+    <div class="dsa-right"><div class="ph"><span class="t">회차별 검출력 · 가성률</span><span class="muted hide-narrow" style="font-weight:400">점을 누르면 그 회차를 리뷰에서 봅니다</span><span class="sp"></span><span class="legend"><span><i style="background:var(--accent)"></i>검출력</span><span><i style="background:var(--warning)"></i>가성률</span></span></div><div class="chartbox" data-r="chart"><canvas></canvas></div>
+      <div class="ph" data-r="fbar" style="gap:6px;font-weight:400"></div><div data-r="vt" style="flex:1;min-height:0;display:flex"></div></div>
+  </div><div class="drawer" data-r="drawer"></div>`;
+  const R = k => el.querySelector(`[data-r="${k}"]`); t.R = R;
+  t.map = new WMap(R('map'), {
+    visible: m => t.rowOf[m] >= 0, sel: () => t.selM >= 0 ? new Set([t.selM]) : null, focus: () => t.selM, hoverExt: () => t.hoverM, ring: m => t.res.flick(m),
+    onPick: (m) => dsaSelect(t, m, 'map'), onHover: m => { t.hoverM = m; t.vt.render(); },
+    ghost: (c, map) => { if (!t.adj) return; const d = defectsOf(WMAP.get(t.adj)), o = t.offsets[t.adj] || { dx: 0, dy: 0 }; c.strokeStyle = cssv('--accent'); c.lineWidth = 1; c.beginPath(); for (let i = 0; i < d.n; i++) { const [sx, sy] = map.w2s(d.x[i] - o.dx, d.y[i] - o.dy); c.moveTo(sx + 4, sy); c.arc(sx, sy, 4, 0, Math.PI * 2); } c.stroke(); },
+  });
+  mapControls(R('map'), t.map);
+  t.vt = new VTable(R('vt'), {
+    rowH: 28, cols: [], row: i => dsaRow(t, i),
+    onDown: (i, e, cell) => { const m = t.list[i], c = cell && cell.dataset.c; dsaSelect(t, m, 'table'); if (c && /^r\d+$/.test(c)) dsaSetRun(t, +c.slice(1), 'cell'); },
+    onEnter: i => { t.hoverM = t.list[i]; t.map.draw(); }, onLeave: () => { t.hoverM = -1; t.map.draw(); t.vt.render(); },
+    onHead: c => { if (/^r\d+$/.test(c)) dsaSetRun(t, +c.slice(1), 'head'); else if (c === 'cnt') { t.sort = t.sort === 'cnt' ? 'id' : 'cnt'; dsaList(t); dsaRenderTable(t); } },
+  });
+  R('clsclr').onclick = () => { t.clsFilt.clear(); dsaList(t); t.render(); };
+  const cv = R('chart').firstChild;
+  cv.addEventListener('mousemove', e => { const k = chartHit(t, e.offsetX); if (k !== t.chartHover) { t.chartHover = k; drawChart(t); } });
+  cv.addEventListener('mouseleave', () => { t.chartHover = -1; drawChart(t); });
+  cv.addEventListener('click', e => { const k = chartHit(t, e.offsetX); if (k >= 0) dsaSetRun(t, k, 'chart'); });
+  new ResizeObserver(() => drawChart(t)).observe(R('chart'));
+  t.render = () => { dsaRenderTop(t); dsaRenderKpis(t); dsaRenderTable(t); renderBars(R('bars'), CLASSES.map(c => ({ key: c.id, label: c.name, color: ccol(c.id), count: t.res.M.cls.filter(x => x === c.id).length })).filter(x => x.count), t.clsFilt, (k, e) => { toggleFilter(t.clsFilt, k, e); dsaList(t); t.render(); }); t.map.set(t.md); drawChart(t); R('mapn').textContent = fmt(t.list.length) + ' / ' + fmt(t.res.n); if (t.drawerOpen) renderDrawer(t); };
+  t.onShow = () => { t.map.resize(); drawChart(t); };
+  t.key = e => dsaKey(t, e);
+  t.render();
+  return el;
+}
+function dsaRenderTop(t) {
+  const R = t.R, K = t.res.K;
+  R('top').innerHTML = `<span class="lab">입력 · 1번이 좌표 기준</span>` + t.inputs.map((id, k) => { const w = WMAP.get(id), used = t.used.indexOf(id), o = t.offsets[id], ex = used < 0; const bad = t.mismatch && t.mismatch.id === id; return `<span class="inchip ${used === 0 ? 'ref' : ''} ${t.adj === id ? 'adj' : ''} ${bad ? 'bad' : ''}" draggable="true" data-id="${id}" style="${ex ? 'opacity:.4' : ''}" title="${esc(w.file)} · ${esc(w.tool)} ${esc(w.recipe)}&#10;눌러서 방향키로 맞추기 · 끌어서 순서 바꾸기"><span class="o">${used >= 0 ? used + 1 : '–'}</span>${esc(runLabel(id))}${o && (o.dx || o.dy) ? `<span class="off">${o.dx > 0 ? '+' : ''}${o.dx}, ${o.dy > 0 ? '+' : ''}${o.dy}µm</span>` : ''}</span>`; }).join('')
+    + `<span class="sp"></span><button class="btn ghost" data-a="chip" data-pop>${IC.link}플래너 칩</button><button class="btn ghost" aria-disabled="true" title="엑셀 내보내기 — 다음 단계(요청 목록 12번)">${IC.export}엑셀</button><button class="btn primary" data-a="rv">리뷰에서 보기 <kbd>Enter</kbd></button>`;
+  const nOff = Object.values(t.offsets).filter(o => o && (o.dx || o.dy)).length;
+  const groups = [...new Map(t.inputs.map(id => [presetKey(WMAP.get(id)), 0])).keys()].map(k => [k, t.inputs.filter(id => presetKey(WMAP.get(id)) === k).length]);
+  R('crit').innerHTML = `<span class="lab">매칭 기준</span><button class="crit" data-d="radius">동일 결함 반경 <b>${t.radius}µm</b></button><button class="crit" data-d="off">보정 <b>${nOff ? nOff + '개' : '없음'}</b></button><button class="crit" data-d="cluster">클러스터 <b>${{ big: '큰 것 하나', center: '중심 하나', all: '모두 유지' }[t.cluster]}</b></button><button class="crit" data-d="type">DOI <b>${CLASSES.filter(c => c.type === 'DOI').length}개 클래스</b></button>
+    <span class="sp"></span><span class="lab">프리셋</span>${groups.map(([k, n]) => `<button class="chip" data-p="${esc(k)}" aria-pressed="${!t.excluded.has(k)}" title="이 설비·레시피 결과를 계산에 넣거나 뺍니다">${esc(k)} <span class="n">×${n}</span></button>`).join('')}`;
+  R('top').onclick = e => { const a = e.target.closest('[data-a]'); if (a) { if (a.dataset.a === 'rv') openLinkedReview(t); if (a.dataset.a === 'chip') showChip(a, sessionOf(t)); return; } const c = e.target.closest('.inchip'); if (c) adjToggle(t, c.dataset.id); };
+  R('crit').onclick = e => { const d = e.target.closest('[data-d]'); if (d) { openDrawer(t, d.dataset.d); return; } const p = e.target.closest('[data-p]'); if (p) { const k = p.dataset.p; if (!t.excluded.has(k) && t.inputs.filter(id => !t.excluded.has(presetKey(WMAP.get(id))) && presetKey(WMAP.get(id)) !== k).length < 1) { toast('최소 한 묶음은 남아야 합니다'); return; } t.excluded.has(k) ? t.excluded.delete(k) : t.excluded.add(k); recompute(t); } };
+  let dragId = null;
+  $$('.inchip', R('top')).forEach(c => {
+    c.addEventListener('dragstart', e => { dragId = c.dataset.id; c.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; });
+    c.addEventListener('dragend', () => { c.classList.remove('dragging'); });
+    c.addEventListener('dragover', e => { e.preventDefault(); c.classList.add('over'); });
+    c.addEventListener('dragleave', () => c.classList.remove('over'));
+    c.addEventListener('drop', e => { e.preventDefault(); c.classList.remove('over'); if (!dragId || dragId === c.dataset.id) return; const ref0 = t.used[0]; t.inputs.splice(t.inputs.indexOf(dragId), 1); t.inputs.splice(t.inputs.indexOf(c.dataset.id), 0, dragId); recompute(t); if (t.used[0] !== ref0) toast(`좌표 기준이 ${runLabel(t.used[0])}(으)로 바뀌었습니다`); });
+  });
+  const b = R('banner');
+  if (t.adj) { const o = t.offsets[t.adj] || { dx: 0, dy: 0 }, k = t.used.indexOf(t.adj), mr = k > 0 ? t.res.per[k].matchRate : 1; b.innerHTML = `<div class="banner" style="background:var(--accent-soft)"><b>${esc(runLabel(t.adj))} 맞추는 중</b><span class="num">어긋남 ${o.dx > 0 ? '+' : ''}${o.dx}, ${o.dy > 0 ? '+' : ''}${o.dy}µm · 기준과 매칭 ${pct(mr, 0)}</span><span class="muted">방향키 10µm · Shift+방향키 100µm · 맵의 파란 동그라미가 이 입력입니다</span><span class="sp"></span><button class="btn" data-b="esc">되돌리기 <kbd>Esc</kbd></button><button class="btn primary" data-b="ok">확정 <kbd>Enter</kbd></button></div>`; }
+  else if (t.mismatch) { const m = t.mismatch; b.innerHTML = `<div class="banner"><b>${esc(runLabel(m.id))}가 기준(${esc(runLabel(t.used[0]))})과 거의 맞지 않습니다</b><span class="muted num">매칭 ${pct(m.rate, 0)} · 좌표계가 어긋난 것 같습니다</span><span class="sp"></span><button class="btn ghost" data-b="ign">무시</button><button class="btn" data-b="man">방향키로 맞추기</button><button class="btn primary" data-b="auto">자동 맞춤 (${m.est.dx > 0 ? '+' : ''}${m.est.dx}, ${m.est.dy > 0 ? '+' : ''}${m.est.dy}µm)</button></div>`; }
+  else b.innerHTML = '';
+  b.onclick = e => { const x = e.target.closest('[data-b]'); if (!x) return; const a = x.dataset.b; if (a === 'esc') adjEnd(t, false); if (a === 'ok') adjEnd(t, true); if (a === 'ign') { t.dismissed.add(t.mismatch.id); t.mismatch = null; dsaRenderTop(t); } if (a === 'man') adjToggle(t, t.mismatch.id); if (a === 'auto') { const m = t.mismatch, old = t.offsets[m.id]; t.offsets[m.id] = { ...m.est }; recompute(t); toast(`${runLabel(m.id)}를 자동으로 맞췄습니다 (매칭 ${pct(t.res.per[t.used.indexOf(m.id)].matchRate, 0)})`, '되돌리기', () => { if (old) t.offsets[m.id] = old; else delete t.offsets[m.id]; recompute(t); }); } };
+}
+function dsaRenderKpis(t) {
+  const r = t.res, caps = r.per.map(p => p.cap), nuis = r.per.map(p => p.nuis); let fl = 0, flDoi = 0; for (let m = 0; m < r.n; m++) if (r.flick(m)) { fl++; if (ctype(r.M.cls[m]) === 'DOI') flDoi++; }
+  const k = r.K > 1 && t.runSel >= 0 ? t.runSel : -1;
+  t.R('kpis').innerHTML = `<div class="kpi"><div class="k">마스터 결함 (전체 모수)</div><div class="v">${fmt(r.n)}</div><div class="s">DOI ${fmt(r.doiTotal)} · 입력 ${r.K}개</div></div>
+   <div class="kpi"><div class="k">검출력 ${k >= 0 ? '· ' + runLabel(t.used[k]) : '평균'}</div><div class="v">${pct(k >= 0 ? caps[k] : mean(caps))}</div><div class="s">잡은 DOI / 전체 DOI · 최저 ${pct(Math.min(...caps))} · 최고 ${pct(Math.max(...caps))}</div></div>
+   <div class="kpi"><div class="k">가성률 ${k >= 0 ? '· ' + runLabel(t.used[k]) : '평균'}</div><div class="v">${pct(k >= 0 ? nuis[k] : mean(nuis))}</div><div class="s">(Non-DOI + Non-visual) / 검출</div></div>
+   <div class="kpi"><div class="k">흔들림 (${r.K >= 3 ? '2~' + (r.K - 1) + '회 잡힘' : '입력 3개부터'})</div><div class="v" style="color:${fl ? 'var(--flick)' : 'inherit'}">${fmt(fl)}</div><div class="s">그중 DOI ${fmt(flDoi)} · 진성이 흔들리면 결과를 믿기 어렵습니다</div></div>
+   <div class="kpi hide-narrow"><div class="k">계산</div><div class="v num">${r.ms < 10 ? r.ms.toFixed(1) : Math.round(r.ms)}<small>ms</small></div><div class="s">반경 ${t.radius}µm · 바꾸면 바로 다시 계산</div></div>`;
+}
+function dsaRenderTable(t) {
+  const r = t.res, K = r.K;
+  t.vt.setCols([{ k: 'id', label: '결함', w: 60 }, { k: 'cls', label: '클래스', w: 104 }, { k: 'type', label: 'Type', w: 78 }, { k: 'cnt', label: '잡힘' + (t.sort === 'cnt' ? ' ↑' : ''), w: 78, a: 'r', title: '누르면 잡힌 횟수로 정렬' }, ...t.used.map((id, k) => ({ k: 'r' + k, label: runLabel(id), w: 32, a: 'c', hcls: 'runh' + (k === t.runSel ? ' colsel' : ''), title: WMAP.get(id).file + ' · 눌러서 이 회차 보기' })), { k: 'size', label: '크기 µm', w: 66, a: 'r' }]);
+  t.vt.setCount(t.list.length);
+  const c = (f, n, l, cls) => `<button class="chip ${cls || ''}" data-f="${f}" aria-pressed="${t.filter === f}">${l} <span class="n">${fmt(n)}</span></button>`;
+  let fl = 0, al = 0, on = 0; for (let m = 0; m < r.n; m++) { if (r.flick(m)) fl++; if (r.cnt[m] === K) al++; if (r.cnt[m] === 1) on++; }
+  t.R('fbar').innerHTML = c('all', r.n, '전체') + c('flick', fl, '흔들림', 'flick') + c('always', al, '항상 잡힘') + c('once', on, '한 번만') + `<span class="sep"></span><button class="chip" data-f="doi" aria-pressed="${t.doiOnly}">DOI만</button><span class="sp"></span><span class="muted num">${fmt(t.list.length)}개 표시</span>`;
+  t.R('fbar').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; const f = b.dataset.f; if (f === 'doi') t.doiOnly = !t.doiOnly; else t.filter = t.filter === f && f !== 'all' ? 'all' : f; if (t.filter === 'flick') scene('flick'); dsaList(t); dsaRenderTable(t); t.map.draw(); t.R('mapn').textContent = fmt(t.list.length) + ' / ' + fmt(t.res.n); };
+  if (t.selM >= 0) t.vt.scrollTo(t.rowOf[t.selM]);
+}
+function dsaRow(t, i) {
+  const m = t.list[i], r = t.res, M = r.M, K = r.K, cl = M.cls[m], fl = r.flick(m);
+  const cells = [`<span class="mono">${mId(m)}</span>`, `<span class="dot" style="background:${ccol(cl)}"></span>${CLASSES[cl - 1].name}`, `<span class="muted">${ctype(cl)}</span>`, `<span class="cntbar ${fl ? 'fl' : ''}"><i style="width:${r.cnt[m] / K * 100}%"></i></span><span class="num" style="${fl ? 'color:var(--flick);font-weight:600' : ''}">${r.cnt[m]}/${K}</span>`];
+  const ccls = [, , , ,];
+  for (let k = 0; k < K; k++) { const j = M.hits[m][k]; cells.push(j >= 0 ? `<span class="hit y" style="background:${ccol(defectsOf(WMAP.get(t.used[k])).cls[j])}" title="${runLabel(t.used[k])}: 잡힘"></span>` : `<span class="hit" title="${runLabel(t.used[k])}: 미검"></span>`); ccls.push('runc' + (k === t.runSel ? ' colsel' : '')); }
+  cells.push(`<span class="num">${M.size[m].toFixed(2)}</span>`);
+  return { cls: (m === t.selM ? 'sel focus' : '') + (m === t.hoverM ? ' hov' : ''), cells, ccls };
+}
+function dsaSelect(t, m, src) {
+  t.selM = m; if (src !== 'map' && m >= 0) t.map.center(m); t.map.draw();
+  if (src !== 'table' && m >= 0 && t.rowOf[m] >= 0) t.vt.scrollTo(t.rowOf[m]); t.vt.render();
+  if (src === 'review') return;
+  const rv = linkedReview(t);
+  if (rv) { rvLinkMaster(rv, m, 'dsa'); if (m >= 0) scene('review'); }
+  else if (m >= 0 && src !== 'key') openLinkedReview(t);
+}
+function dsaSetRun(t, k, src) {
+  t.runSel = (src === 'head' && t.runSel === k) ? -1 : k;
+  dsaRenderTable(t); dsaRenderKpis(t); drawChart(t);
+  const rv = linkedReview(t); if (rv && t.runSel >= 0 && src !== 'review') rvSetRun(rv, t.runSel, 'dsa');
+  else if (!rv && t.runSel >= 0 && src !== 'review') openLinkedReview(t);
+}
+function openLinkedReview(t) {
+  let rv = linkedReview(t);
+  if (!rv) { rv = { id: 't' + tabSeq++, type: 'review', name: t.name.split(' · ')[0] + ' · 리뷰', inputs: t.used.slice(), run: t.runSel >= 0 ? t.runSel : 0, layout: 'image', dsaId: t.id, progress: 1, focusMaster: t.selM }; WS.tabs.push(rv); }
+  if (WS.split === 'one') { WS.split = 'h'; $$('#splitSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === 'h')); toast('리뷰를 옆에 열었습니다 · 상하로 바꾸려면 Shift+\\'); }
+  let p = WS.panes.indexOf(t.id); if (p < 0) p = 0; WS.panes[p] = t.id; WS.panes[1 - p] = rv.id; WS.focus = p; WS.active = t.id;
+  renderPanes(); renderTabs(); saveWS();
+  if (rv.map) rvLinkMaster(rv, t.selM, 'dsa');
+  if (t.selM >= 0) scene('review');
+}
+function recompute(t) { dsaCompute(t); t.render(); clearTimeout(t._sv); t._sv = setTimeout(() => saveSession(t), 300); }
+function adjToggle(t, id) {
+  if (t.used[0] === id) { toast('1번 입력은 좌표 기준이라 움직이지 않습니다. 기준을 바꾸려면 다른 칩을 맨 앞으로 끌어 놓으세요'); return; }
+  if (t.used.indexOf(id) < 0) { toast('프리셋에서 빠진 입력입니다'); return; }
+  if (t.adj === id) { adjEnd(t, true); return; }
+  if (t.adj) adjEnd(t, true);
+  t.adj = id; t.adjStart = { ...(t.offsets[id] || { dx: 0, dy: 0 }) }; if (t.mismatch && t.mismatch.id === id) t.mismatch = null; dsaRenderTop(t); t.map.draw();
+}
+function adjEnd(t, ok) {
+  const id = t.adj; if (!id) return; t.adj = null;
+  if (!ok) { t.offsets[id] = t.adjStart; recompute(t); toast('맞추기 전으로 되돌렸습니다'); }
+  else { t.dismissed.add(id); recompute(t); const o = t.offsets[id] || { dx: 0, dy: 0 }; toast(`${runLabel(id)} 보정을 이 분석에 저장했습니다 (${o.dx}, ${o.dy}µm)`); }
+}
+function dsaKey(t, e) {
+  if (t.adj && /^Arrow/.test(e.key)) { e.preventDefault(); const s = e.shiftKey ? 100 : 10, o = t.offsets[t.adj] = { ...(t.offsets[t.adj] || { dx: 0, dy: 0 }) }; if (e.key === 'ArrowLeft') o.dx += s; if (e.key === 'ArrowRight') o.dx -= s; if (e.key === 'ArrowUp') o.dy -= s; if (e.key === 'ArrowDown') o.dy += s; cancelAnimationFrame(t._raf); t._raf = requestAnimationFrame(() => { dsaCompute(t); t.render(); }); return true; }
+  if (t.adj && e.key === 'Enter') { adjEnd(t, true); return true; }
+  if (t.adj && e.key === 'Escape') { adjEnd(t, false); return true; }
+  if (e.key === 'Escape') { if (t.drawerOpen) { closeDrawer(t); return true; } dsaSelect(t, -1, 'key'); return true; }
+  if (e.code === 'KeyJ' || e.key === 'ArrowDown' || e.code === 'KeyK' || e.key === 'ArrowUp') { e.preventDefault(); const dir = (e.code === 'KeyJ' || e.key === 'ArrowDown') ? 1 : -1, r = t.selM >= 0 ? t.rowOf[t.selM] : -1, nr = Math.max(0, Math.min(t.list.length - 1, r < 0 ? 0 : r + dir)); if (t.list.length) dsaSelect(t, t.list[nr], 'key'); const rv = linkedReview(t); if (rv) rvLinkMaster(rv, t.selM, 'dsa'); return true; }
+  if (e.key === 'Enter') { openLinkedReview(t); return true; }
+  if (e.code === 'KeyF') { t.filter = t.filter === 'flick' ? 'all' : 'flick'; if (t.filter === 'flick') scene('flick'); dsaList(t); dsaRenderTable(t); t.map.draw(); return true; }
+  if (e.code === 'KeyM') { openDrawer(t, 'radius'); return true; }
+  if (e.code === 'BracketLeft' || e.code === 'BracketRight') { const K = t.res.K, k = t.runSel < 0 ? 0 : (t.runSel + (e.code === 'BracketRight' ? 1 : -1) + K) % K; dsaSetRun(t, k, 'key'); return true; }
+  return false;
+}
+function chartGeom(t) { const box = t.R('chart'), W = box.clientWidth, H = box.clientHeight, l = 40, r = 16, top = 12, b = 22, K = t.res.K; return { W, H, l, r, top, b, K, x: k => K === 1 ? (l + W - r) / 2 : l + (W - l - r) * k / (K - 1), y: v => top + (H - top - b) * (1 - v) }; }
+function chartHit(t, x) { const g = chartGeom(t); let best = -1, bd = 22; for (let k = 0; k < g.K; k++) { const d = Math.abs(g.x(k) - x); if (d < bd) { bd = d; best = k; } } return best; }
+function drawChart(t) {
+  if (!t.R) return; const box = t.R('chart'), cv = box.firstChild, g = chartGeom(t); if (!g.W) return; const dpr = window.devicePixelRatio || 1;
+  cv.width = g.W * dpr; cv.height = g.H * dpr; const c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, g.W, g.H);
+  c.font = '10.5px ' + cssv('--font'); c.textBaseline = 'middle';
+  [0, .5, 1].forEach(v => { c.strokeStyle = cssv('--border'); c.beginPath(); c.moveTo(g.l, Math.round(g.y(v)) + .5); c.lineTo(g.W - g.r, Math.round(g.y(v)) + .5); c.stroke(); c.fillStyle = cssv('--fg-subtle'); c.textAlign = 'right'; c.fillText((v * 100) + '%', g.l - 6, g.y(v)); });
+  if (t.runSel >= 0) { c.fillStyle = cssv('--accent-soft'); c.fillRect(g.x(t.runSel) - 12, g.top - 4, 24, g.H - g.top - g.b + 8); }
+  c.textAlign = 'center'; c.fillStyle = cssv('--fg-muted'); t.used.forEach((id, k) => { if (g.K > 14 && k % 2) return; c.fillText(runLabel(id), g.x(k), g.H - 9); });
+  const line = (vals, col) => { c.strokeStyle = col; c.lineWidth = 1.8; c.beginPath(); vals.forEach((v, k) => { if (!isFinite(v)) return; k ? c.lineTo(g.x(k), g.y(v)) : c.moveTo(g.x(k), g.y(v)); }); c.stroke(); vals.forEach((v, k) => { if (!isFinite(v)) return; c.fillStyle = cssv('--bg'); c.beginPath(); c.arc(g.x(k), g.y(v), 3.5, 0, Math.PI * 2); c.fill(); c.strokeStyle = col; c.lineWidth = 1.6; c.stroke(); }); };
+  line(t.res.per.map(p => p.cap), cssv('--accent')); line(t.res.per.map(p => p.nuis), cssv('--warning'));
+  const k = t.chartHover; if (k >= 0) { const p = t.res.per[k], txt = `${runLabel(t.used[k])} · 검출력 ${pct(p.cap)} · 가성률 ${pct(p.nuis)} · 검출 ${fmt(p.n)}`; c.font = '600 11px ' + cssv('--font'); const tw = c.measureText(txt).width + 16; let x = g.x(k) - tw / 2; x = Math.max(4, Math.min(g.W - tw - 4, x)); c.fillStyle = cssv('--bg-elev'); c.shadowColor = 'rgba(0,0,0,.18)'; c.shadowBlur = 10; c.fillRect(x, 2, tw, 22); c.shadowBlur = 0; c.fillStyle = cssv('--fg'); c.textAlign = 'left'; c.fillText(txt, x + 8, 13); cv.style.cursor = 'pointer'; } else cv.style.cursor = 'default';
+}
+function openDrawer(t, sec) { t.drawerOpen = true; renderDrawer(t); t.R('drawer').classList.add('open'); const s = t.R('drawer').querySelector(`[data-sec="${sec}"]`); if (s) s.scrollIntoView({ block: 'nearest' }); }
+function closeDrawer(t) { t.drawerOpen = false; t.R('drawer').classList.remove('open'); }
+function renderDrawer(t) {
+  const d = t.R('drawer');
+  d.innerHTML = `<div class="dh">매칭 기준<span class="sp"></span><button class="icon-btn" data-a="x" title="닫기 (Esc)">${IC.x}</button></div><div class="db">
+   <div class="fld" data-sec="radius"><span class="lb">동일 결함 반경</span><div class="range"><input type="range" min="50" max="1000" step="10" value="${t.radius}" data-a="rr"><input class="input num" value="${t.radius}" data-a="ri"><span class="muted">µm</span></div><div class="help">두 입력의 결함이 이 거리 안에 있으면 같은 결함으로 봅니다. 바꾸면 바로 다시 계산합니다.</div></div>
+   <div class="fld" data-sec="off"><span class="lb">입력별 보정 (좌표 기준: ${esc(runLabel(t.used[0]))})</span>${t.used.slice(1).map(id => { const o = t.offsets[id] || { dx: 0, dy: 0 }, k = t.used.indexOf(id); return `<div class="offrow"><span class="nm">${esc(runLabel(id))} <span class="muted">${esc(WMAP.get(id).tool)}</span></span><span class="num muted">${o.dx}, ${o.dy}µm · 매칭 ${pct(t.res.per[k].matchRate, 0)}</span><button class="btn" style="height:24px" data-adj="${id}">맞추기</button></div>`; }).join('')}<div class="help">칩을 누르고 방향키로 옮기면 맵에서 겹쳐 보며 맞출 수 있습니다.</div></div>
+   <div class="fld"><span class="lb">오토 티칭</span><button class="btn" aria-disabled="true">고른 짝으로 보정 계산</button><div class="help">리뷰에서 같은 결함 짝을 3개 이상 고르면 켜집니다. 이동·회전을 계산해 이 분석 안의 설비·레시피 프리셋으로 저장합니다. (다음 단계)</div></div>
+   <div class="fld" data-sec="cluster"><span class="lb">큰 결함 · 클러스터</span><div class="seg sm" data-a="cl"><button data-v="big" aria-pressed="${t.cluster === 'big'}">큰 것 하나</button><button data-v="center" aria-pressed="${t.cluster === 'center'}">중심 하나</button><button data-v="all" aria-pressed="${t.cluster === 'all'}">모두 유지</button></div><div class="help">한 결함을 여러 개로 잡은 경우 어떻게 셀지 정합니다. 시안에서는 표시만 바뀝니다.</div></div>
+   <div class="fld" data-sec="type"><span class="lb">Type 규칙</span>${TYPES.map(ty => `<div class="rule"><b style="width:76px">${ty}</b>${CLASSES.filter(c => c.type === ty).map(c => `<span class="badge mute"><span class="dot" style="background:${ccol(c.id)}"></span>${c.name}</span>`).join('')}</div>`).join('')}<div class="help">클래스 번호로 Type을 정합니다. 설정에서 바꿉니다. (다음 단계)</div></div>
+  </div>`;
+  const rr = d.querySelector('[data-a="rr"]'), ri = d.querySelector('[data-a="ri"]');
+  const setR = v => { v = Math.max(50, Math.min(1000, Math.round(+v / 10) * 10 || 200)); t.radius = v; rr.value = v; ri.value = v; cancelAnimationFrame(t._rr); t._rr = requestAnimationFrame(() => { dsaCompute(t); dsaRenderTop(t); dsaRenderKpis(t); dsaRenderTable(t); t.map.set(t.md); drawChart(t); clearTimeout(t._sv); t._sv = setTimeout(() => saveSession(t), 300); }); };
+  rr.oninput = () => setR(rr.value); ri.onchange = () => setR(ri.value); ri.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) setR(ri.value); e.stopPropagation(); };
+  d.onclick = e => { if (e.target.closest('[data-a="x"]')) closeDrawer(t); const a = e.target.closest('[data-adj]'); if (a) { closeDrawer(t); adjToggle(t, a.dataset.adj); } const c = e.target.closest('[data-a="cl"] button'); if (c) { t.cluster = c.dataset.v; dsaRenderTop(t); renderDrawer(t); saveSession(t); } };
+}
+
+/* ========== 리뷰 ========== */
+const rvW = t => WMAP.get(t.inputs[t.run]);
+const rvE = t => { const id = t.inputs[t.run]; let e = t.edits.get(id); if (!e) t.edits.set(id, e = { hidden: new Set(), label: new Map() }); return e; };
+const effCls = (t, d, i) => { const l = rvE(t).label.get(i); return l || d.cls[i]; };
+function buildReview(t) {
+  t.sel = t.sel || new Set(); if (t.focus == null) t.focus = -1; t.filt = t.filt || new Set(); t.ch = t.ch || 'rgb'; t.edits = t.edits || new Map(); t.undo = t.undo || []; if (t.focusMaster == null) t.focusMaster = -1; t.hoverRow = -1;
+  const el = document.createElement('div'); el.className = 'view';
+  el.innerHTML = `<div class="toolbar" data-r="tb"></div><div data-r="body" style="flex:1;min-height:0;display:flex;flex-direction:column"></div>`;
+  const R = k => el.querySelector(`[data-r="${k}"]`); t.R = R;
+  t.key = e => rvKey(t, e);
+  t.onLoaded = () => rvBuildBody(t);
+  t.onShow = () => { if (t.map) t.map.resize(); };
+  if (t.progress != null && t.progress < 1) R('body').innerHTML = `<div class="empty-state"><div><b>뒤에서 불러오는 중</b>맵을 먼저 그리고, 이미지는 고를 때 불러옵니다</div></div>`;
+  else setTimeout(() => rvBuildBody(t));
+  rvHeader(t);
+  return el;
+}
+function rvBuildBody(t) {
+  const body = t.R('body');
+  body.innerHTML = `<div class="rv l-${t.layout}" data-r="rv">
+    <div class="rv-map"><div class="ph"><span class="t">웨이퍼 맵</span><span class="num muted" data-r="mapn"></span><span class="sp"></span><span class="muted hide-narrow" style="font-weight:400" data-r="die"></span></div><div class="mapbox" data-r="map"></div>
+      <div class="ph" style="border-top:1px solid var(--border)">클래스<span class="sp"></span><button class="btn ghost" data-r="clsclr" style="height:22px">필터 해제</button></div><div class="bars" data-r="bars" style="max-height:34%;flex:none"></div></div>
+    <div class="rv-tab"><div class="ph"><span class="t">결함</span><span class="num muted" data-r="tabn"></span><span class="sp"></span><span class="muted" style="font-weight:400">오른쪽 클릭: 더 많은 동작</span></div><div data-r="vt" style="flex:1;min-height:0;display:flex"></div></div>
+    <div class="rv-img" tabindex="-1"><div class="ph"><span class="t" data-r="imgt">이미지</span><span class="sp"></span><div class="tools"><div class="seg sm" data-r="ch">${['rgb', 'r', 'g', 'b'].map(c => `<button data-v="${c}" aria-pressed="${t.ch === c}">${c.toUpperCase()}</button>`).join('')}</div><button class="chip" data-r="auto" aria-pressed="${!!t.auto}" style="height:22px">자동 대비</button><button class="icon-btn sm" aria-disabled="true" title="조건으로 낱장 내보내기 (예: 클래스 하나만 tif에서 분리) — 다음 단계">${IC.export}</button></div></div><div class="imgarea" data-r="imgs"></div><div class="insp" data-r="insp"></div></div>
+  </div>`;
+  t.map = new WMap(t.R('map'), {
+    visible: i => t.rowOf && t.rowOf[i] >= 0, sel: () => t.sel, focus: () => t.focus, hoverExt: () => t.hoverRow,
+    onPick: (i, e) => rvSelect(t, i, 'map', e), onBox: (ids, e) => rvBox(t, ids, e), onHover: i => { t.hoverMap = i; t.vt.render(); },
+  });
+  mapControls(t.R('map'), t.map);
+  t.vt = new VTable(t.R('vt'), {
+    rowH: 28, cols: [{ k: 'no', label: '번호', w: 62, a: 'r' }, { k: 'cls', label: '클래스', w: 118 }, { k: 'type', label: 'Type', w: 82 }, { k: 'size', label: '크기 µm', w: 68, a: 'r' }, { k: 'die', label: '다이', w: 64, a: 'c' }, { k: 'x', label: 'X µm', w: 82, a: 'r' }, { k: 'y', label: 'Y µm', w: 82, a: 'r' }, { k: 'img', label: '이미지', w: 56, a: 'c' }],
+    row: i => rvRow(t, i), onDown: (i, e) => rvSelect(t, t.list[i], 'table', e), onEnter: i => { t.hoverRow = t.list[i]; t.map.draw(); }, onLeave: () => { t.hoverRow = -1; t.map.draw(); },
+    onCtx: (i, e) => { const j = t.list[i]; if (!t.sel.has(j)) rvSelect(t, j, 'table'); rvMenu(t, e); },
+  });
+  t.R('clsclr').onclick = () => { t.filt.clear(); rvLoadRun(t); rvRefresh(t); };
+  t.R('ch').onclick = e => { const b = e.target.closest('button'); if (!b) return; t.ch = b.dataset.v; $$('button', t.R('ch')).forEach(x => x.setAttribute('aria-pressed', x === b)); rvImages(t); };
+  t.R('auto').onclick = () => { t.auto = !t.auto; t.R('auto').setAttribute('aria-pressed', t.auto); rvImages(t); };
+  t.R('imgs').onclick = e => { const c = e.target.closest('.icell'); if (!c) return; if (c.dataset.k != null) rvSetRun(t, +c.dataset.k, 'img'); else if (c.dataset.i != null) { t.focus = +c.dataset.i; rvRefresh(t, 'img'); } };
+  rvLoadRun(t);
+  const dsa = linkedDSA(t); if (dsa && t.focusMaster >= 0) rvLinkMaster(t, t.focusMaster, 'dsa'); else rvRefresh(t);
+}
+function rvLoadRun(t) {
+  if (!t.vt) return; const d = defectsOf(rvW(t)), E = rvE(t), L = [];
+  t.rowOf = new Int32Array(d.n).fill(-1);
+  for (let i = 0; i < d.n; i++) { if (E.hidden.has(i)) continue; if (t.filt.size && !t.filt.has(effCls(t, d, i))) continue; t.rowOf[i] = L.length; L.push(i); }
+  t.list = L;
+  let dv = d; if (E.label.size) { const cls = d.cls.slice(); E.label.forEach((c, i) => cls[i] = c); dv = Object.assign({}, d, { cls }); }
+  t.map.set(dv); t.vt.setCount(L.length);
+  const counts = new Map(); for (let i = 0; i < d.n; i++) if (!E.hidden.has(i)) { const c = effCls(t, d, i); counts.set(c, (counts.get(c) || 0) + 1); }
+  renderBars(t.R('bars'), [...counts].map(([k, n]) => ({ key: k, label: CLASSES[k - 1].name, color: ccol(k), count: n })), t.filt, (k, e) => { toggleFilter(t.filt, k, e); rvLoadRun(t); rvRefresh(t); });
+  t.R('mapn').textContent = fmt(L.length) + (L.length !== d.n ? ' / ' + fmt(d.n) : '');
+  t.R('tabn').textContent = fmt(L.length) + '개';
+  t.R('die').textContent = '다이 ' + DIE_W / 1000 + '×' + DIE_H / 1000 + 'mm · 원점 ' + (d.origin.x ? '다이 중앙' : '왼쪽 아래');
+}
+function rvRow(t, i) {
+  const j = t.list[i], d = defectsOf(rvW(t)), c = effCls(t, d, j), lab = rvE(t).label.has(j), [dx, dy] = dieOf(d, j);
+  return { cls: (t.sel.has(j) ? 'sel' : '') + (j === t.focus ? ' focus' : '') + (j === t.hoverMap ? ' hov' : ''), cells: [`<span class="num">${j + 1}</span>`, `<span class="dot" style="background:${ccol(c)}"></span>${CLASSES[c - 1].name}${lab ? '<span class="badge info">임시</span>' : ''}`, `<span class="muted">${ctype(c)}</span>`, d.size[j].toFixed(2), `<span class="num">${dx}, ${dy}</span>`, fmt(d.x[j]), fmt(d.y[j]), d.img[j] ? d.img[j] + '장' : '<span class="subtle">—</span>'] };
+}
+function rvSelect(t, i, src, e) {
+  if (e && (e.ctrlKey || e.metaKey) && i >= 0) { t.sel.has(i) ? t.sel.delete(i) : t.sel.add(i); t.focus = i; }
+  else if (e && e.shiftKey && t.focus >= 0 && i >= 0 && src === 'table') { const a = t.rowOf[t.focus], b = t.rowOf[i]; t.sel = new Set(t.list.slice(Math.min(a, b), Math.max(a, b) + 1)); t.focus = i; }
+  else { t.sel = new Set(i >= 0 ? [i] : []); t.focus = i; }
+  const dsa = linkedDSA(t); if (dsa) t.focusMaster = i >= 0 ? dsa.res.d2m[t.run][i] : -1;
+  rvRefresh(t, src); if (dsa) { dsaSelect(dsa, t.focusMaster, 'review'); if (t.focusMaster >= 0) scene('review'); }
+}
+function rvBox(t, ids, e) {
+  if (e && (e.ctrlKey || e.metaKey)) ids.forEach(i => t.sel.add(i)); else t.sel = new Set(ids);
+  t.focus = ids.length ? ids[0] : -1; const dsa = linkedDSA(t); if (dsa) t.focusMaster = -1;
+  rvRefresh(t, 'map'); toast(`맵에서 ${fmt(ids.length)}개를 골랐습니다`);
+}
+function rvLinkMaster(t, m, src) {
+  t.focusMaster = m; if (!t.vt) return; const dsa = linkedDSA(t); if (!dsa) return;
+  const j = m >= 0 ? dsa.res.M.hits[m][t.run] : -1; t.sel = new Set(j >= 0 ? [j] : []); t.focus = j; rvRefresh(t, src);
+}
+function rvSetRun(t, k, src) {
+  if (k === t.run && src !== 'dsa') { rvRefresh(t, src); return; }
+  t.run = k; const dsa = linkedDSA(t);
+  if (dsa && t.focusMaster >= 0) { const j = dsa.res.M.hits[t.focusMaster][k]; t.sel = new Set(j >= 0 ? [j] : []); t.focus = j; } else { t.sel = new Set(); t.focus = -1; }
+  if (t.vt) { rvLoadRun(t); rvRefresh(t, src); } rvHeader(t); saveWS();
+  if (dsa && src !== 'dsa') dsaSetRun(dsa, k, 'review');
+}
+function rvRefresh(t, src) {
+  if (!t.vt) return;
+  if (src !== 'map' && t.focus >= 0) t.map.center(t.focus); t.map.draw();
+  t.vt.render(); if (src !== 'table' && t.focus >= 0) t.vt.scrollTo(t.rowOf[t.focus]);
+  rvImages(t, src); rvInsp(t); rvHeader(t);
+}
+function rvHeader(t) {
+  const w = rvW(t), dsa = linkedDSA(t), E = t.edits ? [...t.edits.values()].reduce((s, e) => s + e.hidden.size + e.label.size, 0) : 0, tb = t.R('tb');
+  const runs = t.inputs.length > 1 ? `<span class="sep"></span><span class="muted" style="font-size:11px;white-space:nowrap">회차</span><div class="runseg" data-r="runs">${t.inputs.map((id, k) => { const miss = dsa && t.focusMaster >= 0 && dsa.res.M.hits[t.focusMaster][k] < 0; return `<button data-k="${k}" aria-pressed="${k === t.run}" class="${miss ? 'miss' : ''}" title="${esc(WMAP.get(id).file)}${miss ? ' · 이 회차는 미검' : ''}">${esc(runLabel(id))}</button>`; }).join('')}</div>` : '';
+  tb.innerHTML = `<b style="white-space:nowrap">${esc(wLabel(w))}</b><span class="muted hide-narrow" style="font-size:12px;white-space:nowrap">${esc(w.tool)} · ${esc(w.recipe)} · ${whenStr(w.t)} · 결함 ${fmt(w.n)}</span>${runs}<span class="sp"></span>
+    ${E ? `<span class="badge warn" title="확정하기 전까지 원본은 그대로입니다">임시 변경 ${E}건</span><button class="btn" aria-disabled="true" title="확정하면 새 KLARF로 저장하고 원본은 백업합니다 — 다음 단계">확정…</button>` : ''}
+    <div class="seg sm" data-r="lay">${[['map', '맵', 1], ['table', '표', 2], ['image', '이미지', 3]].map(([v, l, k]) => `<button data-v="${v}" aria-pressed="${t.layout === v}">${l} <kbd>${k}</kbd></button>`).join('')}</div>
+    ${dsa ? `<button class="btn ghost" data-r="todsa" title="연결된 비교로">${IC.dsa}비교로</button>` : ''}`;
+  tb.onclick = e => { const r = e.target.closest('[data-k]'); if (r) { rvSetRun(t, +r.dataset.k, 'head'); return; } const l = e.target.closest('[data-r="lay"] button'); if (l) rvLayout(t, l.dataset.v); if (e.target.closest('[data-r="todsa"]')) showTab(dsa.id, WS.panes.indexOf(dsa.id) >= 0 ? WS.panes.indexOf(dsa.id) : undefined); };
+}
+function rvLayout(t, v) { t.layout = v; const rv = t.R('rv'); if (rv) rv.className = 'rv l-' + v; rvHeader(t); saveWS(); }
+function rvImages(t, src) {
+  const area = t.R('imgs'); if (!area) return;
+  if (src === 'img') { $$('.icell', area).forEach(c => c.classList.toggle('cur', c.dataset.k != null ? +c.dataset.k === t.run : +c.dataset.i === t.focus)); return; }
+  const dsa = linkedDSA(t), jobs = []; let html = '', title = '이미지';
+  const cell = (attr, cur, inner, cap) => `<button class="icell ${cur ? 'cur' : ''}" ${attr}>${inner}<span class="cap">${cap}</span></button>`;
+  if (dsa && t.focusMaster >= 0) {
+    const m = t.focusMaster, M = dsa.res.M, K = dsa.res.K; title = `${mId(m)} · 회차별 이미지 · ${dsa.res.cnt[m]}/${K} 잡힘`;
+    html = '<div class="runs">' + dsa.used.map((id, k) => { const j = M.hits[m][k], w = WMAP.get(id), d = defectsOf(w), lb = `<b>${esc(runLabel(id))}</b>`; if (j < 0) return cell(`data-k="${k}"`, k === t.run, '<div class="im miss">미검</div>', lb + '<span class="muted">못 잡음</span>'); if (!d.img[j]) return cell(`data-k="${k}"`, k === t.run, '<div class="im">이미지 없음</div>', lb + `<span class="dot" style="background:${ccol(d.cls[j])}"></span><span class="muted">${CLASSES[d.cls[j] - 1].name}</span>`); jobs.push([hashStr(id + ':' + j), d.cls[j], d.lowContrast]); return cell(`data-k="${k}"`, k === t.run, '<div class="im"><canvas></canvas></div>', lb + `<span class="dot" style="background:${ccol(d.cls[j])}"></span><span class="muted">${CLASSES[d.cls[j] - 1].name}</span>`); }).join('') + '</div>';
+  } else if (t.sel.size > 1) {
+    const d = defectsOf(rvW(t)), ids = [...t.sel].slice(0, 60); title = `선택 ${fmt(t.sel.size)}개${t.sel.size > 60 ? ' · 처음 60개' : ''}`;
+    html = '<div class="runs">' + ids.map(i => { const c = effCls(t, d, i); if (!d.img[i]) return cell(`data-i="${i}"`, i === t.focus, '<div class="im">이미지 없음</div>', `<b>#${i + 1}</b><span class="dot" style="background:${ccol(c)}"></span>`); jobs.push([hashStr(t.inputs[t.run] + ':' + i), d.cls[i], d.lowContrast]); return cell(`data-i="${i}"`, i === t.focus, '<div class="im"><canvas></canvas></div>', `<b>#${i + 1}</b><span class="dot" style="background:${ccol(c)}"></span><span class="muted">${CLASSES[c - 1].name}</span>`); }).join('') + '</div>';
+  } else if (t.focus >= 0) {
+    const d = defectsOf(rvW(t)), i = t.focus; title = `#${i + 1} · 이미지 ${d.img[i]}장`;
+    if (!d.img[i]) html = '<div class="hint">이 결함에는 이미지가 없습니다</div>';
+    else html = '<div class="big">' + ['명시야', '암시야'].slice(0, d.img[i]).map((nm, p) => { jobs.push([hashStr(t.inputs[t.run] + ':' + i) + p * 7, d.cls[i], d.lowContrast || p === 1]); return `<div class="icell"><div class="im"><canvas></canvas></div><span class="cap"><b>${p + 1}/${d.img[i]}</b><span class="muted">${nm}</span></span></div>`; }).join('') + '</div>';
+  } else html = `<div class="hint">결함을 고르면 이미지가 여기에 나옵니다<br>맵에서 끌면 여러 개를 한꺼번에 봅니다${dsa ? '<br>비교 표에서 결함을 누르면 회차별 이미지가 나란히 나옵니다' : ''}</div>`;
+  t.R('imgt').textContent = title; area.innerHTML = html;
+  const cvs = $$('canvas', area); let k = 0; const tok = t._imgTok = {};
+  const work = () => { if (t._imgTok !== tok) return; const end = Math.min(cvs.length, k + 8); for (; k < end; k++) drawDefectImage(cvs[k], jobs[k][0], jobs[k][1], { low: jobs[k][2], ch: t.ch, auto: t.auto }); if (k < cvs.length) requestAnimationFrame(work); };
+  work();
+}
+function rvInsp(t) {
+  const box = t.R('insp'), dsa = linkedDSA(t);
+  if (t.focus >= 0) {
+    const w = rvW(t), d = defectsOf(w), i = t.focus, c = effCls(t, d, i), [dx, dy] = dieOf(d, i), lab = rvE(t).label.has(i);
+    box.innerHTML = `<dl class="kv"><dt>결함</dt><dd>#${i + 1}${t.sel.size > 1 ? ` <span class="muted">(선택 ${fmt(t.sel.size)}개)</span>` : ''}</dd><dt>Type</dt><dd>${ctype(c)}</dd><dt>크기</dt><dd>${d.size[i].toFixed(2)} µm</dd><dt>다이</dt><dd>${dx}, ${dy}</dd><dt>X</dt><dd>${fmt(d.x[i])} µm</dd><dt>Y</dt><dd>${fmt(d.y[i])} µm</dd><dt>파일</dt><dd title="${esc(w.file)}">${esc(w.file)}</dd><dt>기타 필드</dt><dd>${w.warn.length ? '2종 보존' : '없음'}</dd></dl>
+      <div class="labels" data-r="labels">${CLASSES.map(k => `<button data-l="${k.id}" aria-pressed="${c === k.id}"><span class="dot" style="background:${ccol(k.id)}"></span>${k.name}</button>`).join('')}</div>
+      <div style="display:flex;gap:6px;margin-top:8px;align-items:center"><span class="muted">${lab ? '임시 라벨 · 확정 전' : '라벨을 누르면 임시로 바뀝니다'}</span><span class="sp"></span><button class="btn" data-a="del">임시 삭제 <kbd>Del</kbd></button></div>`;
+    box.querySelector('[data-r="labels"]').onclick = e => { const b = e.target.closest('[data-l]'); if (b) rvLabel(t, +b.dataset.l); };
+    box.querySelector('[data-a="del"]').onclick = () => rvDelete(t);
+  } else if (dsa && t.focusMaster >= 0) box.innerHTML = `<div class="muted">${esc(runLabel(t.inputs[t.run]))}에서는 이 결함을 못 잡았습니다. 위에서 다른 회차를 누르면 그 회차의 웨이퍼로 갑니다.</div>`;
+  else box.innerHTML = `<div class="muted">선택한 결함이 없습니다 · J/K로 표를 내려가며 볼 수 있습니다</div>`;
+}
+function rvTargets(t) { return t.sel.size ? [...t.sel] : t.focus >= 0 ? [t.focus] : []; }
+function rvDelete(t) {
+  const ids = rvTargets(t); if (!ids.length) return; const E = rvE(t), wid = t.inputs[t.run];
+  const nextRow = t.rowOf[ids[ids.length - 1]]; ids.forEach(i => E.hidden.add(i)); t.undo.push({ k: 'hide', wid, ids });
+  t.sel = new Set(); rvLoadRun(t); const nx = t.list[Math.min(nextRow, t.list.length - 1)]; t.focus = nx != null ? nx : -1; if (t.focus >= 0) t.sel.add(t.focus);
+  rvRefresh(t, 'key'); toast(`결함 ${fmt(ids.length)}개를 임시 삭제했습니다 · 확정 전까지 원본은 그대로입니다`, '되돌리기', () => rvUndo(t));
+}
+function rvLabel(t, c) {
+  const ids = rvTargets(t); if (!ids.length) return; const E = rvE(t), wid = t.inputs[t.run], prev = ids.map(i => [i, E.label.get(i)]);
+  const d = defectsOf(rvW(t)); ids.forEach(i => { if (d.cls[i] === c) E.label.delete(i); else E.label.set(i, c); }); t.undo.push({ k: 'label', wid, prev });
+  rvLoadRun(t); rvRefresh(t, 'key'); toast(`${fmt(ids.length)}개를 '${CLASSES[c - 1].name}'(으)로 임시 라벨링했습니다`, '되돌리기', () => rvUndo(t));
+}
+function rvUndo(t) {
+  const op = t.undo.pop(); if (!op) { toast('되돌릴 것이 없습니다'); return; } const E = t.edits.get(op.wid);
+  if (op.k === 'hide') op.ids.forEach(i => E.hidden.delete(i)); else op.prev.forEach(([i, c]) => c ? E.label.set(i, c) : E.label.delete(i));
+  if (t.inputs[t.run] !== op.wid) t.run = t.inputs.indexOf(op.wid); rvLoadRun(t); rvRefresh(t, 'key');
+}
+function rvMenu(t, e) {
+  const n = rvTargets(t).length, dis = (l, g) => `<button class="mi" aria-disabled="true" title="${g}">${l}<span class="g">다음 단계</span></button>`;
+  openPop({ left: e.clientX, right: e.clientX, top: e.clientY, bottom: e.clientY }, `<div class="muted" style="font-size:11px;padding:4px 10px">${fmt(n)}개 선택</div><button class="mi" data-a="del">임시 삭제<span class="g">Del</span></button><button class="mi" data-a="lab">라벨 바꾸기…<span class="g">아래 칸</span></button><div class="msep"></div>${dis('항목 수정…', 'KLARF의 어느 열이든 여러 개를 한꺼번에 고칩니다')}${dis('다른 웨이퍼로 복사…', '절대좌표로 옮겨 넣습니다. 피치가 달라도 강제로 넣을 수 있습니다')}${dis('이미지 내보내기…', '조건에 맞는 이미지를 tif에서 낱장으로 분리합니다')}<div class="msep"></div>${dis('휴지통으로 옮기기', '영구 삭제도 앱 휴지통을 거쳐 되돌릴 수 있습니다')}`, p => {
+    p.onclick = ev => { const b = ev.target.closest('[data-a]'); if (!b) return; closePop(); if (b.dataset.a === 'del') rvDelete(t); if (b.dataset.a === 'lab') { const l = t.R('insp').querySelector('[data-r="labels"]'); if (l) { l.scrollIntoView({ block: 'nearest' }); l.animate([{ background: 'var(--accent-soft)' }, { background: 'transparent' }], 900); } } };
+  });
+}
+function rvKey(t, e) {
+  if (!t.vt) return false;
+  if (e.code === 'KeyJ' || e.key === 'ArrowDown' || e.code === 'KeyK' || e.key === 'ArrowUp') { e.preventDefault(); const dir = (e.code === 'KeyJ' || e.key === 'ArrowDown') ? 1 : -1, r = t.focus >= 0 ? t.rowOf[t.focus] : -1, nr = Math.max(0, Math.min(t.list.length - 1, r < 0 ? 0 : r + dir)); if (t.list.length) rvSelect(t, t.list[nr], 'key'); return true; }
+  if (e.key === 'Delete' || e.key === 'Backspace') { rvDelete(t); return true; }
+  if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') { rvLayout(t, ['map', 'table', 'image'][+e.code.slice(-1) - 1]); return true; }
+  if ((e.code === 'BracketLeft' || e.code === 'BracketRight') && t.inputs.length > 1) { const K = t.inputs.length; rvSetRun(t, (t.run + (e.code === 'BracketRight' ? 1 : -1) + K) % K, 'key'); return true; }
+  if (e.key === 'Escape') { rvSelect(t, -1, 'key'); return true; }
+  return false;
+}
+
+/* ========== 명령 팔레트 · 도움말 ========== */
+const KEYS = [['Ctrl K', '명령·웨이퍼·최근 분석 찾기'], ['Enter', '시작: 선택한 웨이퍼 리뷰 · 비교: 리뷰에서 보기'], ['D', '선택한 웨이퍼 바로 비교'], ['J K / ↑ ↓', '다음·이전 결함'], ['[ ]', '이전·다음 회차'], ['F', '비교: 흔들림만 보기'], ['M', '비교: 매칭 기준 열기'], ['방향키', '비교: 칩을 누른 뒤 좌표 맞추기 (Shift 100µm)'], ['1 2 3', '리뷰: 맵·표·이미지 중심'], ['Del', '리뷰: 임시 삭제'], ['Ctrl Z', '되돌리기'], ['\\', '좌우로 나란히 보기 (Shift는 상하)'], ['F2', '탭 이름 바꾸기 (탭을 두 번 눌러도 됨)'], ['Esc', '선택 해제 · 창 닫기']];
+$('#keys').innerHTML = KEYS.map(([k, d]) => `<div>${k.split(' ').map(x => x === '/' ? '<span class="subtle">/</span>' : `<kbd>${x}</kbd>`).join('')}</div><div>${d}</div>`).join('');
+function openHelp() { $('#helpScrim').classList.add('show'); }
+$('#helpScrim').onclick = e => { if (e.target.id === 'helpScrim') $('#helpScrim').classList.remove('show'); };
+$('#openHelp').onclick = openHelp;
+let PAL = { items: [], on: 0 };
+function commands(q) {
+  const t = activeTab(), C = [], add = (g, label, key, run, dis) => C.push({ g, label, key, run, dis });
+  const n = ST.sel.length;
+  if (n) { add('선택', `선택한 ${n}장 리뷰 열기`, 'Enter', () => openReviews(ST.sel)); add('선택', `선택한 ${n}장 바로 비교`, 'D', () => quickCompare(ST.sel), n < 2); }
+  if (t.type === 'dsa') { add('비교', '흔들림만 보기 / 해제', 'F', () => dsaKey(t, { code: 'KeyF', key: 'f' })); add('비교', '매칭 기준 열기', 'M', () => openDrawer(t, 'radius')); add('비교', '리뷰에서 보기', 'Enter', () => openLinkedReview(t)); add('비교', '플래너 참조 칩 보기', '', () => showChip($('#openPalette'), sessionOf(t))); }
+  if (t.type === 'review') { add('리뷰', '맵 중심 배치', '1', () => rvLayout(t, 'map')); add('리뷰', '표 중심 배치', '2', () => rvLayout(t, 'table')); add('리뷰', '이미지 중심 배치', '3', () => rvLayout(t, 'image')); add('리뷰', '선택 결함 임시 삭제', 'Del', () => rvDelete(t)); add('리뷰', '되돌리기', 'Ctrl Z', () => rvUndo(t)); }
+  add('이동', '시작 화면', '', () => showTab('start'));
+  add('보기', '좌우로 나란히 보기', '\\', () => setSplit('h')); add('보기', '상하로 나란히 보기', 'Shift \\', () => setSplit('v')); add('보기', '한 칸으로 보기', '', () => setSplit('one'));
+  if (t.type !== 'start') { add('탭', '이 탭 이름 바꾸기', 'F2', () => renameTab(t.id)); add('탭', '이 탭 닫기', '', () => closeTab(t.id)); }
+  add('화면', '라이트 / 다크 바꾸기', '', () => setTheme(isDark() ? 'light' : 'dark')); add('도움말', '단축키 보기', '?', openHelp);
+  add('작업 공간', '작업 공간 비우기 (모든 탭 닫기, 분석은 남음)', '', resetWS);
+  SESS.slice().sort((a, b) => b.updated - a.updated).forEach(s => add('최근 분석', s.name, '', () => openSession(s.sid)));
+  const ql = q.trim().toLowerCase(); let out = ql ? C.filter(c => c.label.toLowerCase().includes(ql) || c.g.includes(ql)) : C;
+  if (ql) WAFERS.filter(w => (w.lot + ' ' + w.wafer + ' ' + (w.tag || '') + ' ' + w.tool).toLowerCase().includes(ql)).slice(0, 8).forEach(w => out.push({ g: '웨이퍼', label: `${w.lot} · ${w.wafer}${w.tag ? ' · ' + w.tag : ''} · ${w.tool}`, key: whenStr(w.t), run: () => openReviews([w.id]) }));
+  return out;
+}
+function openPalette() { $('#palScrim').classList.add('show'); const i = $('#palInput'); i.value = ''; renderPal(); i.focus(); }
+function closePalette() { $('#palScrim').classList.remove('show'); }
+function renderPal() {
+  PAL.items = commands($('#palInput').value); PAL.on = Math.min(PAL.on, Math.max(0, PAL.items.length - 1)); let g = '';
+  $('#palList').innerHTML = PAL.items.map((c, i) => (c.g !== g ? `<div class="pgroup">${g = c.g}</div>` : '') + `<button class="pitem ${i === PAL.on ? 'on' : ''}" data-i="${i}" ${c.dis ? 'aria-disabled="true"' : ''}>${esc(c.label)}<span class="g">${c.key ? c.key.split(' ').map(k => `<kbd>${esc(k)}</kbd>`).join(' ') : ''}</span></button>`).join('') || '<div class="hint">맞는 것이 없습니다</div>';
+  const on = $('#palList .pitem.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+}
+function runPal(i) { const c = PAL.items[i]; if (!c || c.dis) return; closePalette(); c.run(); }
+$('#palInput').addEventListener('input', () => { PAL.on = 0; renderPal(); });
+$('#palInput').addEventListener('keydown', e => { if (e.isComposing) return; if (e.key === 'ArrowDown') { PAL.on = Math.min(PAL.items.length - 1, PAL.on + 1); renderPal(); e.preventDefault(); } if (e.key === 'ArrowUp') { PAL.on = Math.max(0, PAL.on - 1); renderPal(); e.preventDefault(); } if (e.key === 'Enter') runPal(PAL.on); if (e.key === 'Escape') closePalette(); e.stopPropagation(); });
+$('#palList').onclick = e => { const b = e.target.closest('.pitem'); if (b) runPal(+b.dataset.i); };
+$('#palScrim').onclick = e => { if (e.target.id === 'palScrim') closePalette(); };
+$('#openPalette').onclick = openPalette;
+function resetWS() { WS.tabs.slice().forEach(t => { if (t.type === 'dsa') saveSession(t); }); WS.tabs = []; WS.split = 'one'; WS.panes = ['start', null]; WS.focus = 0; WS.active = 'start'; setSplitSilently('one'); renderPanes(); renderTabs(); saveWS(); if (START.el) renderSide(); toast('작업 공간을 비웠습니다. 분석은 최근 분석에 남아 있습니다'); }
+
+/* ========== 키보드 ========== */
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyK') { e.preventDefault(); openPalette(); return; }
+  if (e.isComposing || e.keyCode === 229) return;
+  if ($('#palScrim').classList.contains('show')) return;
+  if ($('#helpScrim').classList.contains('show')) { if (e.key === 'Escape') $('#helpScrim').classList.remove('show'); return; }
+  if (e.target.matches('input, textarea, [contenteditable]')) { if (e.key === 'Escape') e.target.blur(); return; }
+  if (e.key === 'Escape' && pop.classList.contains('show')) { closePop(); return; }
+  if (e.key === '?' || (e.shiftKey && e.code === 'Slash')) { openHelp(); return; }
+  if (e.code === 'Backslash') { setSplit(e.shiftKey ? (WS.split === 'v' ? 'one' : 'v') : (WS.split === 'h' ? 'one' : 'h')); return; }
+  if (e.code === 'F2') { e.preventDefault(); renameTab(WS.active); return; }
+  const t = activeTab();
+  if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { if (t.type === 'review') { e.preventDefault(); rvUndo(t); } return; }
+  if (e.ctrlKey || e.metaKey || e.altKey) { if (t.type === 'start' && (e.ctrlKey || e.metaKey) && e.code === 'KeyA') { e.preventDefault(); ST.sel = ST.rows.filter(r => r.w).map(r => r.w.id); afterSel(); } return; }
+  if (t.type === 'start') {
+    if (e.key === 'Enter' && ST.sel.length) { e.preventDefault(); openReviews(ST.sel); }
+    else if (e.code === 'KeyD' && ST.sel.length) quickCompare(ST.sel);
+    else if (e.key === 'Escape') { ST.sel = []; afterSel(); }
+    return;
+  }
+  if (t.key && t.key(e)) e.preventDefault();
+});
+
+/* ========== 테마 · 껍데기 ========== */
+function setTheme(v) { document.documentElement.dataset.theme = v; $$('#themeSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === v)); redrawAll(); }
+function redrawAll() {
+  [START, ...WS.tabs].forEach(t => { if (t.map) t.map.draw(); if (t.type === 'dsa' && t.R) { drawChart(t); t.render(); } if (t.type === 'review' && t.vt) { rvLoadRun(t); rvRefresh(t); } });
+  if (START.redrawMini && ST.view === 'map') START.redrawMini(); if (START.vt) START.vt.render();
+}
+$('#themeSeg').onclick = e => { const b = e.target.closest('button'); if (b) setTheme(b.dataset.v); };
+$('#shellSeg').onclick = e => { const b = e.target.closest('button'); if (!b) return; $$('#shellSeg button').forEach(x => x.setAttribute('aria-pressed', x === b)); toast(b.dataset.v === 'web' ? '웹 버전: 로컬 서버가 화면을 띄웁니다. 나중에 플래너에 합칩니다' : '설비 버전: 같은 화면을 exe 창에서 띄웁니다. 포트를 열지 않고 내부 호출로만 통신합니다'); };
+
+/* ========== 시작 ========== */
+(function init() {
+  setTheme(matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  renderScene();
+  const saved = LS.get('klarf-proto-ws', null);
+  if (saved && saved.tabs) {
+    saved.tabs.forEach(s => { const n = +String(s.id).slice(1); if (n >= tabSeq) tabSeq = n + 1; });
+    saved.tabs.forEach(s => { if (s.type === 'dsa') { const ss = SESS.find(x => x.sid === s.sid); if (ss) { const t = newDSA(ss.inputs, s.name, ss, s.id); WS.tabs.push(t); } } });
+    saved.tabs.forEach(s => { if (s.type === 'review' && s.inputs.every(id => WMAP.has(id))) WS.tabs.push({ id: s.id, type: 'review', name: s.name, inputs: s.inputs, run: s.run || 0, layout: s.layout || 'map', dsaId: s.dsaId && WS.tabs.some(t => t.id === s.dsaId) ? s.dsaId : null, progress: 1 }); });
+    const ok = id => id === 'start' || WS.tabs.some(t => t.id === id);
+    WS.split = saved.split || 'one'; WS.panes = (saved.panes || ['start', null]).map(id => id && ok(id) ? id : null); if (!WS.panes[0]) WS.panes[0] = 'start'; if (WS.split !== 'one' && !WS.panes[1]) WS.split = 'one';
+    WS.focus = saved.focus || 0; WS.active = ok(saved.active) ? saved.active : WS.panes[0];
+    $$('#splitSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === WS.split));
+  } else $$('#splitSeg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === 'one'));
+  if (!START.el) START.el = buildStart();
+  renderPanes(); renderTabs(); saveWS(); runIndex();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+APP_NAME = "KLARF 뷰어"

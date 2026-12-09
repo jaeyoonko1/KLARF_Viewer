@@ -1,0 +1,4 @@
+# 첫 설치가 끝나면 `pip freeze`로 확인한 버전을 ==로 고정한다.
+fastapi>=0.110,<1
+uvicorn>=0.27,<1
+tzdata
